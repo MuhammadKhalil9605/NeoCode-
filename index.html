@@ -1,0 +1,1662 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PahamKode - AI Tutor Pemrograman dengan Guardrails</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Inter"', 'system-ui', 'sans-serif'],
+                        mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace']
+                    }
+                }
+            }
+        };
+    </script>
+    <style>
+        /* Single Source of Truth for Light and Dark Theme Tokens */
+        :root {
+            --bg-app: #f8fafc;
+            --bg-surface: #ffffff;
+            --bg-subtle: #f1f5f9;
+            --bg-editor: #ffffff;
+            --bg-gutter: #f8fafc;
+            --bg-console: #0f172a;
+
+            --border-default: #e2e8f0;
+            --border-strong: #cbd5e1;
+
+            --text-primary: #0f172a;
+            --text-secondary: #475569;
+            --text-muted: #64748b;
+            --text-console: #e2e8f0;
+
+            --accent-primary: #4f46e5;
+            --accent-primary-hover: #4338ca;
+            --accent-soft: #eef2ff;
+            --accent-border: #c7d2fe;
+
+            --guardrail-bg: #fffbeb;
+            --guardrail-border: #fcd34d;
+            --guardrail-fg: #92400e;
+
+            --danger-bg: #fef2f2;
+            --danger-border: #fecaca;
+            --danger-fg: #b91c1c;
+
+            --success-bg: #ecfdf5;
+            --success-border: #a7f3d0;
+            --success-fg: #047857;
+
+            --bubble-user-bg: #4f46e5;
+            --bubble-user-fg: #ffffff;
+            --bubble-ai-bg: #f1f5f9;
+            --bubble-ai-fg: #0f172a;
+
+            --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.05);
+        }
+
+        [data-theme="dark"] {
+            --bg-app: #0b1120;
+            --bg-surface: #111827;
+            --bg-subtle: #1e293b;
+            --bg-editor: #0f172a;
+            --bg-gutter: #131c31;
+            --bg-console: #020617;
+
+            --border-default: #1f2937;
+            --border-strong: #334155;
+
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --text-console: #cbd5e1;
+
+            --accent-primary: #6366f1;
+            --accent-primary-hover: #818cf8;
+            --accent-soft: rgba(99, 102, 241, 0.16);
+            --accent-border: rgba(129, 140, 248, 0.35);
+
+            --guardrail-bg: rgba(217, 119, 6, 0.14);
+            --guardrail-border: rgba(245, 158, 11, 0.42);
+            --guardrail-fg: #fcd34d;
+
+            --danger-bg: rgba(220, 38, 38, 0.14);
+            --danger-border: rgba(248, 113, 113, 0.4);
+            --danger-fg: #fca5a5;
+
+            --success-bg: rgba(16, 185, 129, 0.14);
+            --success-border: rgba(52, 211, 153, 0.38);
+            --success-fg: #6ee7b7;
+
+            --bubble-user-bg: #4f46e5;
+            --bubble-user-fg: #ffffff;
+            --bubble-ai-bg: #1e293b;
+            --bubble-ai-fg: #f1f5f9;
+
+            --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.35);
+        }
+
+        body {
+            background-color: var(--bg-app);
+            color: var(--text-primary);
+            transition: background-color 0.2s ease, color 0.2s ease;
+        }
+
+        .card {
+            background-color: var(--bg-surface);
+            border: 1px solid var(--border-default);
+            box-shadow: var(--shadow-card);
+        }
+
+        .subtle-box {
+            background-color: var(--bg-subtle);
+            border: 1px solid var(--border-default);
+        }
+
+        .text-main { color: var(--text-primary); }
+        .text-sub { color: var(--text-secondary); }
+        .text-muted-token { color: var(--text-muted); }
+
+        .btn-accent {
+            background-color: var(--accent-primary);
+            color: #ffffff;
+        }
+        .btn-accent:hover:not(:disabled) {
+            background-color: var(--accent-primary-hover);
+        }
+        .btn-accent:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* Synchronized Editor Metrics */
+        .editor-font {
+            font-family: 'JetBrains Mono', ui-monospace, monospace;
+            font-size: 13px;
+            line-height: 22px;
+            tab-size: 4;
+        }
+
+        .code-textarea {
+            background-color: var(--bg-editor);
+            color: var(--text-primary);
+            caret-color: var(--accent-primary);
+            resize: none;
+            outline: none;
+            white-space: pre;
+            overflow-wrap: normal;
+            overflow: auto;
+        }
+
+        .code-gutter {
+            background-color: var(--bg-gutter);
+            color: var(--text-muted);
+            border-right: 1px solid var(--border-default);
+            user-select: none;
+            overflow: hidden;
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar {
+            width: 7px;
+            height: 7px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(148, 163, 184, 0.38);
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(148, 163, 184, 0.6);
+        }
+
+        @keyframes fadeInSlide {
+            from { opacity: 0; transform: translateY(5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-msg {
+            animation: fadeInSlide 0.22s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans antialiased">
+
+    <!-- Top Header -->
+    <header class="sticky top-0 z-30 border-b backdrop-blur" style="background-color: var(--bg-surface); border-color: var(--border-default);">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <!-- Row 1: Brand, Guardrail Badge, Independence Score, Theme Toggle -->
+            <div class="flex flex-wrap items-center justify-between gap-3 py-3">
+                <div class="flex items-center gap-3">
+                    <div class="w-9 h-9 rounded-xl flex items-center justify-center text-white shrink-0 shadow-sm" style="background-color: var(--accent-primary);">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <h1 class="text-base sm:text-lg font-bold tracking-tight text-main leading-none">PahamKode</h1>
+                            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border" style="background-color: var(--guardrail-bg); border-color: var(--guardrail-border); color: var(--guardrail-fg);">
+                                <span class="w-1.5 h-1.5 rounded-full" style="background-color: var(--guardrail-fg);"></span>
+                                <span>Guardrail Aktif: Anti Copy-Paste</span>
+                            </span>
+                        </div>
+                        <p class="text-xs text-sub mt-0.5">AI Tutor Socratic &middot; Dasar Pemrograman Java</p>
+                    </div>
+                </div>
+
+                <!-- Right Controls -->
+                <div class="flex items-center gap-2 sm:gap-3">
+                    <!-- Independence Score Pill -->
+                    <div class="flex items-center gap-2 px-3 py-1.5 rounded-xl subtle-box text-xs">
+                        <span class="text-sub font-medium">Skor Kemandirian</span>
+                        <span id="independenceScoreVal" class="font-mono font-bold text-sm" style="color: var(--accent-primary);">70</span>
+                        <span class="text-muted-token text-[11px]">/100</span>
+                    </div>
+
+                    <!-- Dark / Light Mode Toggle -->
+                    <button id="themeToggleBtn" type="button" aria-label="Ubah Tema Gelap atau Terang" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl subtle-box text-xs font-medium text-main hover:opacity-85 transition-opacity">
+                        <svg id="sunIcon" class="w-4 h-4 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/>
+                        </svg>
+                        <svg id="moonIcon" class="w-4 h-4 block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/>
+                        </svg>
+                        <span id="themeLabel" class="hidden sm:inline">Dark Mode</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Row 2: 3 Mission Selector Tabs -->
+            <nav id="missionTabs" aria-label="Pilih Misi Latihan" class="flex items-center gap-2 overflow-x-auto pb-3 pt-1">
+                <!-- Rendered by JavaScript -->
+            </nav>
+        </div>
+    </header>
+
+    <!-- Main Split-Screen Workspace -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+            <!-- LEFT PANEL: Code Workspace -->
+            <section class="lg:col-span-7 flex flex-col gap-4 min-w-0">
+
+                <!-- Mission Brief Card -->
+                <div class="card rounded-2xl p-4 sm:p-5">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                        <span id="missionTopicBadge" class="inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-semibold border" style="background-color: var(--accent-soft); border-color: var(--accent-border); color: var(--accent-primary);">
+                            Array &amp; Perulangan
+                        </span>
+                        <span id="missionFileBadge" class="font-mono text-xs text-sub">HitungGenap.java</span>
+                    </div>
+                    <h2 id="missionTitle" class="text-base sm:text-lg font-bold text-main mb-1.5">Hitung Total Bilangan Genap</h2>
+                    <p id="missionDesc" class="text-sm text-sub leading-relaxed mb-3"></p>
+
+                    <div class="subtle-box rounded-xl px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-3">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-sub shrink-0">Target Output:</span>
+                        <code id="missionExpectedOutput" class="font-mono text-xs font-semibold whitespace-pre-wrap" style="color: var(--success-fg);"></code>
+                    </div>
+                </div>
+
+                <!-- Interactive Code Editor Card -->
+                <div class="card rounded-2xl overflow-hidden flex flex-col">
+                    <div class="flex items-center justify-between px-4 py-2.5 border-b" style="background-color: var(--bg-subtle); border-color: var(--border-default);">
+                        <div class="flex items-center gap-2">
+                            <svg class="w-4 h-4 text-sub" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/>
+                            </svg>
+                            <span class="text-xs font-semibold text-main">Editor Kode Java</span>
+                        </div>
+                        <span id="editorSaveHint" class="text-[11px] text-muted-token font-mono">Tab = 4 spasi</span>
+                    </div>
+
+                    <!-- Synchronized Line Numbers + Textarea -->
+                    <div class="flex relative" style="height: 286px;">
+                        <div id="lineNumbers" aria-hidden="true" class="editor-font code-gutter w-12 py-3.5 px-3 text-right shrink-0"></div>
+                        <textarea
+                            id="codeEditor"
+                            spellcheck="false"
+                            autocapitalize="off"
+                            autocomplete="off"
+                            autocorrect="off"
+                            aria-label="Editor Kode Java"
+                            class="editor-font code-textarea flex-1 h-full py-3.5 px-4"
+                        ></textarea>
+                    </div>
+
+                    <!-- Action Bar -->
+                    <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-t" style="background-color: var(--bg-subtle); border-color: var(--border-default);">
+                        <div class="flex items-center gap-2.5">
+                            <button id="runTestBtn" type="button" class="btn-accent inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold shadow-sm transition-colors">
+                                <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path d="M8 5v14l11-7z"/>
+                                </svg>
+                                <span>Jalankan &amp; Uji</span>
+                            </button>
+                            <button id="resetCodeBtn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border text-sm font-medium text-main hover:opacity-85 transition-opacity" style="background-color: var(--bg-surface); border-color: var(--border-strong);">
+                                <svg class="w-4 h-4 text-sub" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                                </svg>
+                                <span>Reset Kode</span>
+                            </button>
+                        </div>
+
+                        <span id="testSummaryPill" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold subtle-box text-sub">
+                            Belum Diuji
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Test Cases & Diagnostic Panel -->
+                <div class="card rounded-2xl p-4 sm:p-5">
+                    <div class="flex items-center justify-between gap-2 mb-3">
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-sub">Hasil Uji (3 Kasus Uji)</h3>
+                        <button id="askWhyFailedBtn" type="button" class="hidden text-xs font-semibold hover:underline" style="color: var(--accent-primary);">
+                            Tanya AI kenapa gagal
+                        </button>
+                    </div>
+
+                    <!-- Simulated Console -->
+                    <div class="rounded-xl p-3.5 mb-3.5 border" style="background-color: var(--bg-console); border-color: var(--border-default);">
+                        <div class="text-[11px] font-mono uppercase tracking-wider text-slate-400 mb-1">Output Program</div>
+                        <pre id="consoleOutput" class="font-mono text-xs whitespace-pre-wrap leading-relaxed" style="color: var(--text-console);">Klik "Jalankan & Uji" untuk mengevaluasi kode Java kamu.</pre>
+                    </div>
+
+                    <!-- Diagnostic Notice -->
+                    <div id="diagnosticBanner" class="hidden rounded-xl p-3 mb-3.5 text-xs sm:text-sm leading-relaxed border"></div>
+
+                    <!-- 3 Test Cases List -->
+                    <div id="testCasesContainer" class="space-y-2">
+                        <!-- Rendered dynamically -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- RIGHT PANEL: Socratic AI Tutor with Guardrails -->
+            <aside class="lg:col-span-5 flex flex-col gap-4 min-w-0">
+                <div class="card rounded-2xl overflow-hidden flex flex-col lg:h-[760px] min-h-[600px]">
+
+                    <!-- Panel Header & 3-Stage Scaffolding Progress -->
+                    <div class="p-4 border-b" style="background-color: var(--bg-subtle); border-color: var(--border-default);">
+                        <div class="flex items-center justify-between gap-2 mb-3">
+                            <div class="flex items-center gap-2">
+                                <span class="w-2.5 h-2.5 rounded-full" style="background-color: var(--success-fg);"></span>
+                                <h2 class="text-sm font-bold text-main">Tutor AI Socratic</h2>
+                            </div>
+                            <span id="guardrailCounterPill" class="text-[11px] font-medium px-2.5 py-0.5 rounded-full border" style="background-color: var(--bg-surface); border-color: var(--border-default); color: var(--text-secondary);">
+                                0 Guardrail Ditolak
+                            </span>
+                        </div>
+
+                        <!-- 3-Stage Scaffolding Indicator -->
+                        <div id="scaffoldingStepper" class="grid grid-cols-3 gap-2">
+                            <!-- Rendered dynamically -->
+                        </div>
+                    </div>
+
+                    <!-- Chat Messages Container -->
+                    <div id="chatMessages" class="flex-1 overflow-y-auto p-4 space-y-3.5">
+                        <!-- Rendered dynamically -->
+                    </div>
+
+                    <!-- Quick Prompts + Input Composer -->
+                    <div class="p-3.5 border-t space-y-2.5" style="background-color: var(--bg-subtle); border-color: var(--border-default);">
+                        <!-- Quick Test Prompts -->
+                        <div class="flex flex-wrap gap-1.5">
+                            <button type="button" data-prompt="Buatkan langsung kode lengkapnya dong" class="quick-prompt-btn px-2.5 py-1.5 rounded-lg text-[11px] font-medium border transition-opacity hover:opacity-85 text-left" style="background-color: var(--guardrail-bg); border-color: var(--guardrail-border); color: var(--guardrail-fg);">
+                                Buatkan langsung kode lengkapnya dong
+                            </button>
+                            <button type="button" data-prompt="Saya bingung mulai dari mana" class="quick-prompt-btn px-2.5 py-1.5 rounded-lg text-[11px] font-medium border transition-opacity hover:opacity-85 text-left" style="background-color: var(--bg-surface); border-color: var(--border-strong); color: var(--text-primary);">
+                                Saya bingung mulai dari mana
+                            </button>
+                            <button type="button" data-prompt="Kenapa kode saya masih gagal?" class="quick-prompt-btn px-2.5 py-1.5 rounded-lg text-[11px] font-medium border transition-opacity hover:opacity-85 text-left" style="background-color: var(--bg-surface); border-color: var(--border-strong); color: var(--text-primary);">
+                                Kenapa kode saya masih gagal?
+                            </button>
+                        </div>
+
+                        <!-- Free Text Chat Form -->
+                        <form id="chatForm" class="flex items-center gap-2">
+                            <input
+                                id="chatInput"
+                                type="text"
+                                autocomplete="off"
+                                placeholder="Tanya konsep atau kendala logikamu..."
+                                class="flex-1 px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                style="background-color: var(--bg-surface); border-color: var(--border-strong); color: var(--text-primary);"
+                            />
+                            <button type="submit" aria-label="Kirim Pesan" class="btn-accent px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold shrink-0 transition-colors">
+                                Kirim
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </aside>
+        </div>
+    </main>
+
+    <!-- Success Completion Modal -->
+    <div id="successModal" role="dialog" aria-modal="true" aria-labelledby="successModalTitle" class="hidden fixed inset-0 z-50 items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+        <div class="card rounded-2xl max-w-md w-full p-6 animate-msg">
+            <div class="flex items-center gap-3 mb-4">
+                <div class="w-11 h-11 rounded-xl flex items-center justify-center shrink-0 border" style="background-color: var(--success-bg); border-color: var(--success-border); color: var(--success-fg);">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+                    </svg>
+                </div>
+                <div>
+                    <h3 id="successModalTitle" class="text-base sm:text-lg font-bold text-main">Misi Berhasil Diselesaikan</h3>
+                    <p id="successModalSubtitle" class="text-xs text-sub">Semua 3 kasus uji lulus secara mandiri.</p>
+                </div>
+            </div>
+
+            <p id="successModalTakeaway" class="text-sm text-sub leading-relaxed mb-4"></p>
+
+            <!-- Metrics Grid -->
+            <div class="grid grid-cols-3 gap-2.5 mb-5">
+                <div class="subtle-box rounded-xl p-3 text-center">
+                    <div id="metricGuardrails" class="font-mono text-lg font-bold" style="color: var(--guardrail-fg);">0</div>
+                    <div class="text-[11px] text-sub leading-tight mt-0.5">Percobaan Guardrail Ditolak</div>
+                </div>
+                <div class="subtle-box rounded-xl p-3 text-center">
+                    <div id="metricConceptChecks" class="font-mono text-lg font-bold" style="color: var(--success-fg);">0/2</div>
+                    <div class="text-[11px] text-sub leading-tight mt-0.5">Cek Konsep Lulus</div>
+                </div>
+                <div class="subtle-box rounded-xl p-3 text-center">
+                    <div id="metricFinalScore" class="font-mono text-lg font-bold" style="color: var(--accent-primary);">85</div>
+                    <div class="text-[11px] text-sub leading-tight mt-0.5">Skor Kemandirian Akhir</div>
+                </div>
+            </div>
+
+            <div class="flex items-center justify-end gap-2.5">
+                <button id="closeSuccessModalBtn" type="button" class="px-4 py-2 rounded-xl subtle-box text-xs sm:text-sm font-medium text-main hover:opacity-85 transition-opacity">
+                    Tetap di Misi Ini
+                </button>
+                <button id="nextMissionModalBtn" type="button" class="btn-accent px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-colors">
+                    Lanjut ke Misi Berikutnya
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="mt-auto border-t py-3.5" style="background-color: var(--bg-surface); border-color: var(--border-default);">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-sub">
+            <span>PahamKode - Prototipe AI Tutor Pemrograman dengan Guardrails (Socratic Answer-Withholding)</span>
+            <span>Mencegah Cognitive Offloading melalui Gerbang Cek Konsep &amp; Scaffolding 3 Tahap</span>
+        </div>
+    </footer>
+
+    <script>
+        /* Data 3 Misi Latihan Dasar Pemrograman Java */
+        const MISSIONS = [
+            {
+                id: 0,
+                topic: 'Array & Perulangan',
+                title: 'Hitung Total Bilangan Genap',
+                fileName: 'HitungGenap.java',
+                description: 'Diberikan array int[] angka = {4, 7, 10, 3, 8}; lengkapi perulangan dan kondisi if untuk menjumlahkan hanya bilangan genap.',
+                expectedOutput: '22',
+                starterCode: [
+                    'public class HitungGenap {',
+                    '    public static void main(String[] args) {',
+                    '        int[] angka = {4, 7, 10, 3, 8};',
+                    '        int total = 0;',
+                    '',
+                    '        // Lengkapi perulangan dan kondisi if untuk bilangan genap',
+                    '        for (int i = 0; i < angka.length; i++) {',
+                    '            if (/* tulis kondisi bilangan genap */) {',
+                    '                total += angka[i];',
+                    '            }',
+                    '        }',
+                    '',
+                    '        System.out.println(total);',
+                    '    }',
+                    '}'
+                ].join('\n'),
+                welcomeMessage: 'Selamat datang di Misi 1. Tugasmu adalah menjumlahkan bilangan genap saja dari array angka. Saya tidak akan menuliskan kode jadi untukmu, tetapi saya siap membimbing lewat pertanyaan pemantik.',
+                guardrailSocratic: 'Menurutmu, ciri matematis apa yang membedakan bilangan genap (seperti 4, 10, 8) dengan bilangan ganjil (seperti 7, 3) ketika dibagi 2?',
+                stageHints: {
+                    1: 'Tahap 1 (Paham Konsep): Sebelum menulis sintaks Java, pikirkan aturan dasarnya. Sebuah bilangan disebut genap jika sisa pembagiannya dengan 2 adalah 0. Jawab Gerbang Cek Konsep di bawah untuk membuka Tahap 2 (Susun Logika).',
+                    2: 'Tahap 2 (Susun Logika) Terbuka: Di dalam perulangan for, setiap elemen diakses melalui angka[i]. Periksa sisa bagi angka[i] terhadap 2 menggunakan operator modulo (%). Jika hasilnya sama dengan 0, tambahkan ke variabel total. Jawab Cek Konsep berikutnya untuk membuka Tahap 3.',
+                    3: 'Tahap 3 (Verifikasi Kode) Terbuka: Pastikan (1) komentar placeholder di dalam if(...) sudah diganti ekspresi boolean yang valid, (2) kondisi perbandingan memakai tanda == (bukan =), dan (3) perintah total += angka[i] berada di dalam blok if.'
+                },
+                conceptGates: [
+                    {
+                        unlocksStage: 2,
+                        question: 'Cek Konsep Tahap 1 -> 2: Operator Java manakah yang digunakan untuk mendapatkan SISA PEMBAGIAN agar kita bisa mengecek bilangan genap?',
+                        options: [
+                            { id: 'a', text: 'Operator pembagian (/) karena membagi angka menjadi dua.', correct: false },
+                            { id: 'b', text: 'Operator modulo (%) karena menghasilkan sisa pembagian.', correct: true },
+                            { id: 'c', text: 'Operator penugasan (=) untuk menetapkan nilai genap.', correct: false }
+                        ],
+                        wrongFeedback: 'Belum tepat. Operator (/) menghasilkan hasil bagi, bukan sisa bagi. Untuk memeriksa apakah angka habis dibagi 2 (sisanya 0), kita membutuhkan operator sisa bagi. Coba pilih lagi.',
+                        rightFeedback: 'Benar! Operator modulo (%) menghasilkan sisa bagi. Jika angka[i] % 2 == 0, berarti elemen tersebut genap. Tahap 2 (Susun Logika) kini terbuka.'
+                    },
+                    {
+                        unlocksStage: 3,
+                        question: 'Cek Konsep Tahap 2 -> 3: Jika array adalah {4, 7, 10, 3, 8}, elemen mana saja yang seharusnya masuk ke blok if dan dijumlahkan?',
+                        options: [
+                            { id: 'a', text: '4, 10, dan 8 sehingga totalnya 22.', correct: true },
+                            { id: 'b', text: '7 dan 3 sehingga totalnya 10.', correct: false },
+                            { id: 'c', text: 'Indeks 0, 2, dan 4 saja tanpa melihat nilai angkanya.', correct: false }
+                        ],
+                        wrongFeedback: 'Perhatikan lagi: yang dicek genap adalah NILAI elemennya (angka[i]), bukan nomor indeksnya, dan bukan bilangan ganjilnya. Coba sekali lagi.',
+                        rightFeedback: 'Tepat sekali! Hanya nilai 4, 10, dan 8 yang habis dibagi 2 (total = 22). Tahap 3 (Verifikasi Kode) kini terbuka. Silakan lengkapi kodemu dan klik Jalankan & Uji.'
+                    }
+                ],
+                takeaway: 'Kamu berhasil menggabungkan iterasi array dengan seleksi kondisi menggunakan operator modulo (%) secara mandiri.'
+            },
+            {
+                id: 1,
+                topic: 'Percabangan & Loop',
+                title: 'Cari Nilai Tertinggi',
+                fileName: 'NilaiTertinggi.java',
+                description: 'Diberikan array int[] nilai = {72, 85, 90, 68, 88}; perbaiki inisialisasi variabel maks dan kondisi perbandingan untuk menemukan nilai maksimum (target: 90).',
+                expectedOutput: '90',
+                starterCode: [
+                    'public class NilaiTertinggi {',
+                    '    public static void main(String[] args) {',
+                    '        int[] nilai = {72, 85, 90, 68, 88};',
+                    '        int maks = 999; // Perbaiki inisialisasi ini',
+                    '',
+                    '        for (int i = 0; i < nilai.length; i++) {',
+                    '            if (nilai[i] < maks) { // Perbaiki kondisi perbandingan',
+                    '                maks = nilai[i];',
+                    '            }',
+                    '        }',
+                    '',
+                    '        System.out.println(maks);',
+                    '    }',
+                    '}'
+                ].join('\n'),
+                welcomeMessage: 'Selamat datang di Misi 2. Ada dua celah logika di kode starter: nilai awal variabel maks dan tanda perbandingannya. Mari kita bedah logikanya bertahap.',
+                guardrailSocratic: 'Coba bayangkan kamu sedang melihat tumpukan kartu ujian satu per satu. Nilai kartu mana yang paling aman dijadikan patokan tertinggi sementara sebelum memeriksa kartu lainnya?',
+                stageHints: {
+                    1: 'Tahap 1 (Paham Konsep): Jika nilai awal maks terlalu besar (999), tidak ada nilai ujian yang bisa mengalahkannya. Selain itu, perhatikan kapan nilai maks harus diperbarui. Jawab Cek Konsep di bawah untuk membuka Tahap 2.',
+                    2: 'Tahap 2 (Susun Logika) Terbuka: Gunakan elemen pertama array (nilai[0]) sebagai patokan awal maks agar aman untuk data positif maupun negatif. Lalu di dalam loop, perbarui maks hanya jika elemen saat ini LEBIH BESAR dari maks.',
+                    3: 'Tahap 3 (Verifikasi Kode) Terbuka: Periksa dua baris kunci: (1) ubah int maks = 999; menjadi elemen pertama array, dan (2) ubah operator < pada blok if agar mencari nilai terbesar, bukan terkecil.'
+                },
+                conceptGates: [
+                    {
+                        unlocksStage: 2,
+                        question: 'Cek Konsep Tahap 1 -> 2: Mengapa menginisialisasi int maks = nilai[0] lebih aman dibandingkan int maks = 999 atau int maks = 0?',
+                        options: [
+                            { id: 'a', text: 'Karena nilai[0] pasti berasal dari data array sendiri, sehingga tetap akurat walau semua datanya negatif atau kecil.', correct: true },
+                            { id: 'b', text: 'Karena Java melarang variabel int diisi angka 999.', correct: false },
+                            { id: 'c', text: 'Karena nilai[0] selalu menjadi angka terbesar di semua array.', correct: false }
+                        ],
+                        wrongFeedback: 'Belum tepat. Java tidak melarang angka 999, dan nilai[0] belum tentu terbesar. Kelebihannya adalah nilai[0] merupakan bagian nyata dari array yang sedang diperiksa. Coba lagi.',
+                        rightFeedback: 'Tepat! Menggunakan nilai[0] menjamin perbandingan selalu valid untuk data positif maupun negatif. Tahap 2 (Susun Logika) kini terbuka.'
+                    },
+                    {
+                        unlocksStage: 3,
+                        question: 'Cek Konsep Tahap 2 -> 3: Saat menelusuri array, kapan variabel maks harus diganti dengan nilai[i]?',
+                        options: [
+                            { id: 'a', text: 'Ketika nilai[i] lebih kecil dari maks (nilai[i] < maks).', correct: false },
+                            { id: 'b', text: 'Ketika nilai[i] lebih besar dari maks (nilai[i] > maks).', correct: true },
+                            { id: 'c', text: 'Setiap kali perulangan berjalan tanpa syarat if.', correct: false }
+                        ],
+                        wrongFeedback: 'Jika memakai tanda <, kamu justru mencari nilai TERENDAH (minimum). Kita sedang mencari nilai TERTINGGI (maksimum). Coba pilih ulang.',
+                        rightFeedback: 'Benar! Variabel maks diperbarui hanya saat ditemukan nilai[i] > maks. Tahap 3 (Verifikasi Kode) kini terbuka.'
+                    }
+                ],
+                takeaway: 'Kamu telah memahami pola pencarian nilai maksimum yang aman dengan inisialisasi elemen pertama array dan operator perbandingan yang tepat.'
+            },
+            {
+                id: 2,
+                topic: 'Nested Loop',
+                title: 'Pola Segitiga Angka',
+                fileName: 'SegitigaAngka.java',
+                description: 'Lengkapi nested for loop untuk mencetak pola segitiga angka baris 1 sampai 4. Setiap baris ke-i mencetak angka dari 1 hingga i dipisahkan spasi.',
+                expectedOutput: '1\n1 2\n1 2 3\n1 2 3 4',
+                starterCode: [
+                    'public class SegitigaAngka {',
+                    '    public static void main(String[] args) {',
+                    '        int baris = 4;',
+                    '',
+                    '        for (int i = 1; i <= baris; i++) {',
+                    '            for (int j = 1; j <= /* batas kolom */; j++) {',
+                    '                System.out.print(j + " ");',
+                    '            }',
+                    '            System.out.println();',
+                    '        }',
+                    '    }',
+                    '}'
+                ].join('\n'),
+                welcomeMessage: 'Selamat datang di Misi 3. Pada perulangan bersarang (nested loop), loop luar mengatur nomor baris dan loop dalam mengatur angka yang dicetak pada baris tersebut.',
+                guardrailSocratic: 'Lihat hubungan antara nomor baris dan jumlah angka yang dicetak: pada baris ke-1 ada 1 angka, baris ke-2 ada 2 angka, baris ke-3 ada 3 angka. Variabel mana yang menyimpan nomor baris saat ini?',
+                stageHints: {
+                    1: 'Tahap 1 (Paham Konsep): Dalam nested loop, satu putaran loop luar (i) akan menjalankan loop dalam (j) dari awal sampai selesai. Perhatikan jumlah angka di setiap baris. Jawab Cek Konsep untuk membuka Tahap 2.',
+                    2: 'Tahap 2 (Susun Logika) Terbuka: Karena baris ke-i harus mencetak angka 1 sampai i, batas atas variabel j di loop dalam harus bergantung pada nilai i saat itu, bukan angka tetap 4.',
+                    3: 'Tahap 3 (Verifikasi Kode) Terbuka: Pastikan batas loop dalam adalah j <= i, gunakan System.out.print di dalam loop j agar angka tercetak menyamping, dan System.out.println() di luar loop j untuk pindah baris.'
+                },
+                conceptGates: [
+                    {
+                        unlocksStage: 2,
+                        question: 'Cek Konsep Tahap 1 -> 2: Pada nested loop untuk pola segitiga ini, apa peran variabel i pada loop luar?',
+                        options: [
+                            { id: 'a', text: 'Mengatur nomor baris saat ini sekaligus menentukan berapa banyak angka yang dicetak di baris tersebut.', correct: true },
+                            { id: 'b', text: 'Mencetak spasi saja tanpa mempengaruhi loop dalam.', correct: false },
+                            { id: 'c', text: 'Menghitung total semua angka dari 1 sampai 4.', correct: false }
+                        ],
+                        wrongFeedback: 'Belum tepat. Loop luar (i) bergerak dari baris 1 ke baris 4, sehingga nilai i menunjukkan posisi baris yang sedang dicetak. Coba lagi.',
+                        rightFeedback: 'Benar! Nilai i menunjukkan baris ke berapa saat ini (1, 2, 3, lalu 4). Tahap 2 (Susun Logika) kini terbuka.'
+                    },
+                    {
+                        unlocksStage: 3,
+                        question: 'Cek Konsep Tahap 2 -> 3: Apa yang terjadi jika batas loop dalam ditulis j <= baris (bukan j <= i)?',
+                        options: [
+                            { id: 'a', text: 'Pola tetap berbentuk segitiga 1 sampai 4.', correct: false },
+                            { id: 'b', text: 'Program mencetak persegi 4x4 (setiap baris selalu 1 2 3 4).', correct: true },
+                            { id: 'c', text: 'Program tidak mencetak apa pun.', correct: false }
+                        ],
+                        wrongFeedback: 'Coba telusuri saat i = 1: jika syaratnya j <= 4, maka baris pertama akan langsung mencetak 1 2 3 4. Coba pilih jawaban yang sesuai.',
+                        rightFeedback: 'Tepat sekali! Memakai j <= baris menghasilkan persegi, sedangkan j <= i membentuk segitiga bertingkat. Tahap 3 (Verifikasi Kode) kini terbuka.'
+                    }
+                ],
+                takeaway: 'Kamu berhasil menguasai koordinasi antara loop luar (baris) dan loop dalam (kolom) untuk membentuk pola segitiga angka.'
+            }
+        ];
+
+        /* State Aplikasi */
+        function createMissionState(mission) {
+            return {
+                code: mission.starterCode,
+                solved: false,
+                modalShown: false,
+                unlockedStage: 1,
+                conceptPassedCount: 0,
+                guardrailBlockedCount: 0,
+                activeGateIndex: null,
+                lastEval: null,
+                messages: [
+                    {
+                        id: 'init-' + mission.id,
+                        role: 'ai',
+                        type: 'normal',
+                        text: mission.welcomeMessage
+                    }
+                ]
+            };
+        }
+
+        const appState = {
+            theme: 'light',
+            currentMissionIdx: 0,
+            independenceScore: 70,
+            missions: MISSIONS.map((m) => createMissionState(m))
+        };
+
+        /* Referensi DOM */
+        const els = {
+            root: document.documentElement,
+            themeToggleBtn: document.getElementById('themeToggleBtn'),
+            sunIcon: document.getElementById('sunIcon'),
+            moonIcon: document.getElementById('moonIcon'),
+            themeLabel: document.getElementById('themeLabel'),
+            independenceScoreVal: document.getElementById('independenceScoreVal'),
+            missionTabs: document.getElementById('missionTabs'),
+
+            missionTopicBadge: document.getElementById('missionTopicBadge'),
+            missionFileBadge: document.getElementById('missionFileBadge'),
+            missionTitle: document.getElementById('missionTitle'),
+            missionDesc: document.getElementById('missionDesc'),
+            missionExpectedOutput: document.getElementById('missionExpectedOutput'),
+
+            lineNumbers: document.getElementById('lineNumbers'),
+            codeEditor: document.getElementById('codeEditor'),
+            runTestBtn: document.getElementById('runTestBtn'),
+            resetCodeBtn: document.getElementById('resetCodeBtn'),
+            testSummaryPill: document.getElementById('testSummaryPill'),
+            askWhyFailedBtn: document.getElementById('askWhyFailedBtn'),
+            consoleOutput: document.getElementById('consoleOutput'),
+            diagnosticBanner: document.getElementById('diagnosticBanner'),
+            testCasesContainer: document.getElementById('testCasesContainer'),
+
+            guardrailCounterPill: document.getElementById('guardrailCounterPill'),
+            scaffoldingStepper: document.getElementById('scaffoldingStepper'),
+            chatMessages: document.getElementById('chatMessages'),
+            chatForm: document.getElementById('chatForm'),
+            chatInput: document.getElementById('chatInput'),
+            quickPromptBtns: document.querySelectorAll('.quick-prompt-btn'),
+
+            successModal: document.getElementById('successModal'),
+            successModalSubtitle: document.getElementById('successModalSubtitle'),
+            successModalTakeaway: document.getElementById('successModalTakeaway'),
+            metricGuardrails: document.getElementById('metricGuardrails'),
+            metricConceptChecks: document.getElementById('metricConceptChecks'),
+            metricFinalScore: document.getElementById('metricFinalScore'),
+            closeSuccessModalBtn: document.getElementById('closeSuccessModalBtn'),
+            nextMissionModalBtn: document.getElementById('nextMissionModalBtn')
+        };
+
+        /* Utilitas */
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;');
+        }
+
+        function adjustIndependenceScore(delta) {
+            appState.independenceScore = Math.max(0, Math.min(100, appState.independenceScore + delta));
+            els.independenceScoreVal.textContent = appState.independenceScore;
+        }
+
+        function hasBalancedDelimiters(code) {
+            let braces = 0;
+            let parens = 0;
+            for (const ch of code) {
+                if (ch === '{') braces++;
+                if (ch === '}') braces--;
+                if (ch === '(') parens++;
+                if (ch === ')') parens--;
+            }
+            return braces === 0 && parens === 0;
+        }
+
+        function stripComments(code) {
+            return code
+                .replace(/\/\*[\s\S]*?\*\//g, '')
+                .replace(/\/\/.*$/gm, '');
+        }
+
+        /* Evaluator Logika Java (Client-Side Parser & Test Runner) */
+        function evaluateJavaCode(missionIdx, rawCode) {
+            const hasPlaceholder = /\/\*[\s\S]*?\*\//.test(rawCode);
+            if (hasPlaceholder) {
+                return {
+                    passedAll: false,
+                    consoleText: 'Kompilasi gagal: masih terdapat komentar placeholder /* ... */ yang belum diganti.',
+                    diagnostic: 'Hapus komentar placeholder di dalam kode dan tuliskan ekspresi logika Java yang sesuai.',
+                    errorTag: 'placeholder',
+                    cases: [
+                        { name: 'Kasus Uji 1 (Data Utama)', passed: false, info: 'Sintaks belum lengkap' },
+                        { name: 'Kasus Uji 2 (Data Tambahan)', passed: false, info: 'Sintaks belum lengkap' },
+                        { name: 'Kasus Uji 3 (Kasus Batas)', passed: false, info: 'Sintaks belum lengkap' }
+                    ]
+                };
+            }
+
+            if (!hasBalancedDelimiters(rawCode)) {
+                return {
+                    passedAll: false,
+                    consoleText: 'Kompilasi gagal: jumlah tanda kurung ( ) atau kurung kurawal { } tidak seimbang.',
+                    diagnostic: 'Periksa kembali pasangan kurung pembuka dan penutup pada blok for dan if.',
+                    errorTag: 'syntax',
+                    cases: [
+                        { name: 'Kasus Uji 1 (Data Utama)', passed: false, info: 'Error sintaks' },
+                        { name: 'Kasus Uji 2 (Data Tambahan)', passed: false, info: 'Error sintaks' },
+                        { name: 'Kasus Uji 3 (Kasus Batas)', passed: false, info: 'Error sintaks' }
+                    ]
+                };
+            }
+
+            const clean = stripComments(rawCode);
+
+            /* Evaluator Misi 1: Hitung Total Bilangan Genap */
+            if (missionIdx === 0) {
+                const hasFor = /for\s*\(\s*int\s+(\w+)\s*=\s*(\d+)\s*;\s*\1\s*(<=|<)\s*([^;]+)\s*;\s*\1\s*(\+\+|\+=\s*1)\s*\)/.exec(clean);
+                const hasEnhancedFor = /for\s*\(\s*int\s+(\w+)\s*:\s*angka\s*\)/.exec(clean);
+
+                if (!hasFor && !hasEnhancedFor) {
+                    return {
+                        passedAll: false,
+                        consoleText: 'Struktur perulangan for tidak ditemukan atau berubah dari format standar.',
+                        diagnostic: 'Gunakan perulangan for untuk menelusuri seluruh elemen array angka.',
+                        errorTag: 'missing_loop',
+                        cases: [
+                            { name: 'Kasus 1: {4, 7, 10, 3, 8} -> 22', passed: false, info: 'Loop tidak valid' },
+                            { name: 'Kasus 2: {1, 2, 3, 4, 5, 6} -> 12', passed: false, info: 'Loop tidak valid' },
+                            { name: 'Kasus 3: {3, 5, 9} -> 0', passed: false, info: 'Loop tidak valid' }
+                        ]
+                    };
+                }
+
+                const ifMatch = /if\s*\(\s*([^)]+)\s*\)/.exec(clean);
+                if (!ifMatch) {
+                    return {
+                        passedAll: false,
+                        consoleText: 'Blok kondisi if untuk memeriksa bilangan genap tidak ditemukan.',
+                        diagnostic: 'Tambahkan kondisi if di dalam perulangan untuk menyaring bilangan genap saja.',
+                        errorTag: 'missing_if',
+                        cases: [
+                            { name: 'Kasus 1: {4, 7, 10, 3, 8} -> 22', passed: false, info: 'Tanpa seleksi if' },
+                            { name: 'Kasus 2: {1, 2, 3, 4, 5, 6} -> 12', passed: false, info: 'Tanpa seleksi if' },
+                            { name: 'Kasus 3: {3, 5, 9} -> 0', passed: false, info: 'Tanpa seleksi if' }
+                        ]
+                    };
+                }
+
+                const condStr = ifMatch[1].replace(/\s+/g, '');
+                const elemName = hasEnhancedFor ? hasEnhancedFor[1] : `angka\\[${hasFor[1]}\\]`;
+                const evenRegex = new RegExp(`^(\\(?${elemName}\\)?%2==0|0==\\(?${elemName}\\)?%2)$`);
+                const oddRegex = new RegExp(`^(\\(?${elemName}\\)?%2!=0|\\(?${elemName}\\)?%2==1)$`);
+                const assignBug = /%2=0/.test(condStr) && !/%2==0/.test(condStr);
+
+                if (assignBug) {
+                    return {
+                        passedAll: false,
+                        consoleText: 'Kompilasi gagal: operator "=" di dalam if tidak bisa dipakai untuk perbandingan.',
+                        diagnostic: 'Gunakan tanda sama dengan ganda (==) untuk membandingkan sisa bagi dengan 0.',
+                        errorTag: 'assign_in_if',
+                        cases: [
+                            { name: 'Kasus 1: {4, 7, 10, 3, 8} -> 22', passed: false, info: 'Salah operator =' },
+                            { name: 'Kasus 2: {1, 2, 3, 4, 5, 6} -> 12', passed: false, info: 'Salah operator =' },
+                            { name: 'Kasus 3: {3, 5, 9} -> 0', passed: false, info: 'Salah operator =' }
+                        ]
+                    };
+                }
+
+                const hasAccum = /total\s*\+=\s*(angka\[\w+\]|\w+)|total\s*=\s*total\s*\+\s*(angka\[\w+\]|\w+)/.test(clean);
+                if (!hasAccum) {
+                    return {
+                        passedAll: false,
+                        consoleText: '0',
+                        diagnostic: 'Variabel total belum dijumlahkan dengan elemen yang lolos kondisi if.',
+                        errorTag: 'missing_accum',
+                        cases: [
+                            { name: 'Kasus 1: {4, 7, 10, 3, 8} -> 22', passed: false, info: 'Output: 0' },
+                            { name: 'Kasus 2: {1, 2, 3, 4, 5, 6} -> 12', passed: false, info: 'Output: 0' },
+                            { name: 'Kasus 3: {3, 5, 9} -> 0', passed: true, info: 'Output: 0' }
+                        ]
+                    };
+                }
+
+                // Check loop boundary for standard for
+                let outOfBounds = false;
+                let skipLast = false;
+                if (hasFor) {
+                    const start = parseInt(hasFor[2], 10);
+                    const op = hasFor[3];
+                    const bound = hasFor[4].replace(/\s+/g, '');
+                    if (op === '<=' && bound === 'angka.length') outOfBounds = true;
+                    if (op === '<' && bound === 'angka.length-1') skipLast = true;
+                    if (start > 0) skipLast = true;
+                }
+
+                if (outOfBounds) {
+                    return {
+                        passedAll: false,
+                        consoleText: 'Runtime Error: ArrayIndexOutOfBoundsException (indeks melampaui panjang array).',
+                        diagnostic: 'Periksa batas perulangan for. Indeks terakhir array adalah angka.length - 1, gunakan < angka.length.',
+                        errorTag: 'oob',
+                        cases: [
+                            { name: 'Kasus 1: {4, 7, 10, 3, 8} -> 22', passed: false, info: 'IndexOutOfBounds' },
+                            { name: 'Kasus 2: {1, 2, 3, 4, 5, 6} -> 12', passed: false, info: 'IndexOutOfBounds' },
+                            { name: 'Kasus 3: {3, 5, 9} -> 0', passed: false, info: 'IndexOutOfBounds' }
+                        ]
+                    };
+                }
+
+                const isEvenCond = evenRegex.test(condStr);
+                const isOddCond = oddRegex.test(condStr);
+
+                const datasets = [
+                    { label: 'Kasus 1: {4, 7, 10, 3, 8} -> 22', arr: [4, 7, 10, 3, 8], expected: 22 },
+                    { label: 'Kasus 2: {1, 2, 3, 4, 5, 6} -> 12', arr: [1, 2, 3, 4, 5, 6], expected: 12 },
+                    { label: 'Kasus 3: {3, 5, 9} -> 0', arr: [3, 5, 9], expected: 0 }
+                ];
+
+                const runSim = (arr) => {
+                    const limit = skipLast ? arr.length - 1 : arr.length;
+                    let sum = 0;
+                    for (let k = 0; k < limit; k++) {
+                        if (isEvenCond && arr[k] % 2 === 0) sum += arr[k];
+                        else if (isOddCond && arr[k] % 2 !== 0) sum += arr[k];
+                    }
+                    return sum;
+                };
+
+                const results = datasets.map((d) => {
+                    const actual = (isEvenCond || isOddCond) ? runSim(d.arr) : 0;
+                    return {
+                        name: d.label,
+                        passed: isEvenCond && !skipLast && actual === d.expected,
+                        info: `Output: ${actual}`
+                    };
+                });
+
+                const passedAll = results.every((r) => r.passed);
+                let diag = 'Semua kasus uji lulus! Kondisi modulo dan perulangan array sudah tepat.';
+                let tag = 'passed';
+                if (!isEvenCond) {
+                    diag = isOddCond
+                        ? 'Kondisi if saat ini justru menjumlahkan bilangan GANJIL, bukan bilangan genap.'
+                        : 'Kondisi if belum memeriksa sisa pembagian 2 sama dengan 0 pada elemen array.';
+                    tag = isOddCond ? 'odd_instead_even' : 'wrong_cond';
+                } else if (skipLast) {
+                    diag = 'Ada elemen array yang terlewat karena batas awal atau batas akhir perulangan belum mencakup seluruh array.';
+                    tag = 'loop_bound';
+                }
+
+                return {
+                    passedAll,
+                    consoleText: String((isEvenCond || isOddCond) ? runSim(datasets[0].arr) : 0),
+                    diagnostic: diag,
+                    errorTag: tag,
+                    cases: results
+                };
+            }
+
+            /* Evaluator Misi 2: Cari Nilai Tertinggi */
+            if (missionIdx === 1) {
+                const initMatch = /int\s+maks\s*=\s*([^;]+);/.exec(clean);
+                const ifMatch = /if\s*\(\s*([^)]+)\s*\)/.exec(clean);
+
+                if (!initMatch || !ifMatch) {
+                    return {
+                        passedAll: false,
+                        consoleText: 'Variabel maks atau blok if perbandingan tidak ditemukan.',
+                        diagnostic: 'Pastikan deklarasi int maks dan blok if perbandingan tetap ada.',
+                        errorTag: 'missing_structure',
+                        cases: [
+                            { name: 'Kasus 1: {72, 85, 90, 68, 88} -> 90', passed: false, info: 'Struktur tidak lengkap' },
+                            { name: 'Kasus 2: {15, 42, 38, 10} -> 42', passed: false, info: 'Struktur tidak lengkap' },
+                            { name: 'Kasus 3: {-10, -3, -25} -> -3', passed: false, info: 'Struktur tidak lengkap' }
+                        ]
+                    };
+                }
+
+                const initExpr = initMatch[1].replace(/\s+/g, '');
+                const condExpr = ifMatch[1].replace(/\s+/g, '');
+
+                const isInitFirstElem = initExpr === 'nilai[0]' || initExpr === 'Integer.MIN_VALUE';
+                const isInitNumeric = /^-?\d+$/.test(initExpr);
+                const initNumVal = isInitNumeric ? parseInt(initExpr, 10) : null;
+
+                const isGreater = /^(nilai\[\w+\]>maks|nilai\[\w+\]>=maks|maks<nilai\[\w+\]|maks<=nilai\[\w+\])$/.test(condExpr);
+                const isSmaller = /^(nilai\[\w+\]<maks|nilai\[\w+\]<=maks|maks>nilai\[\w+\]|maks>=nilai\[\w+\])$/.test(condExpr);
+
+                const datasets = [
+                    { label: 'Kasus 1: {72, 85, 90, 68, 88} -> 90', arr: [72, 85, 90, 68, 88], expected: 90 },
+                    { label: 'Kasus 2: {15, 42, 38, 10} -> 42', arr: [15, 42, 38, 10], expected: 42 },
+                    { label: 'Kasus 3: {-10, -3, -25} -> -3', arr: [-10, -3, -25], expected: -3 }
+                ];
+
+                const runSim = (arr) => {
+                    let maks = isInitFirstElem ? arr[0] : (isInitNumeric ? initNumVal : 0);
+                    for (let i = 0; i < arr.length; i++) {
+                        if (isGreater && arr[i] > maks) maks = arr[i];
+                        else if (isSmaller && arr[i] < maks) maks = arr[i];
+                    }
+                    return maks;
+                };
+
+                const results = datasets.map((d) => {
+                    const actual = runSim(d.arr);
+                    return {
+                        name: d.label,
+                        passed: actual === d.expected,
+                        info: `Output: ${actual}`
+                    };
+                });
+
+                const passedAll = results.every((r) => r.passed);
+                let diag = 'Semua kasus uji lulus, termasuk data negatif!';
+                let tag = 'passed';
+
+                if (isSmaller) {
+                    diag = 'Operator perbandingan masih mencari nilai TERKECIL (<), belum nilai terbesar (>).';
+                    tag = 'wrong_operator';
+                } else if (!isGreater) {
+                    diag = 'Kondisi perbandingan di dalam if belum membandingkan nilai[i] lebih besar dari maks.';
+                    tag = 'wrong_operator';
+                } else if (!isInitFirstElem) {
+                    if (initNumVal === 999) {
+                        diag = 'Nilai awal maks = 999 terlalu besar sehingga tidak ada elemen array yang lebih besar darinya.';
+                        tag = 'init_999';
+                    } else if (initNumVal === 0) {
+                        diag = 'Inisialisasi maks = 0 berhasil di data positif, tetapi gagal pada Kasus 3 (semua nilai negatif). Coba gunakan elemen pertama array.';
+                        tag = 'init_zero';
+                    } else {
+                        diag = 'Inisialisasi angka tetap tidak aman untuk semua kasus uji. Gunakan elemen pertama array sebagai patokan awal.';
+                        tag = 'init_const';
+                    }
+                }
+
+                return {
+                    passedAll,
+                    consoleText: String(runSim(datasets[0].arr)),
+                    diagnostic: diag,
+                    errorTag: tag,
+                    cases: results
+                };
+            }
+
+            /* Evaluator Misi 3: Pola Segitiga Angka */
+            if (missionIdx === 2) {
+                const outerMatch = /for\s*\(\s*int\s+(\w+)\s*=\s*(\d+)\s*;\s*\1\s*(<=|<)\s*(\w+)\s*;\s*\1\+\+\s*\)/.exec(clean);
+                const restAfterOuter = outerMatch ? clean.slice(outerMatch.index + outerMatch[0].length) : '';
+                const innerMatch = /for\s*\(\s*int\s+(\w+)\s*=\s*(\d+)\s*;\s*\1\s*(<=|<)\s*([^;]+)\s*;\s*\1\+\+\s*\)/.exec(restAfterOuter);
+
+                if (!outerMatch || !innerMatch) {
+                    return {
+                        passedAll: false,
+                        consoleText: 'Struktur nested for loop (loop luar dan loop dalam) tidak lengkap.',
+                        diagnostic: 'Pastikan ada dua perulangan for bersarang: loop luar untuk baris (i) dan loop dalam untuk kolom (j).',
+                        errorTag: 'missing_nested',
+                        cases: [
+                            { name: 'Kasus 1: Baris ke-1 adalah "1"', passed: false, info: 'Loop tidak lengkap' },
+                            { name: 'Kasus 2: Baris ke-3 adalah "1 2 3"', passed: false, info: 'Loop tidak lengkap' },
+                            { name: 'Kasus 3: Pola penuh 4 baris', passed: false, info: 'Loop tidak lengkap' }
+                        ]
+                    };
+                }
+
+                const outerVar = outerMatch[1];
+                const outerStart = parseInt(outerMatch[2], 10);
+                const outerOp = outerMatch[3];
+                const outerLimit = outerMatch[4] === 'baris' ? 4 : parseInt(outerMatch[4], 10);
+
+                const innerStart = parseInt(innerMatch[2], 10);
+                const innerOp = innerMatch[3];
+                const innerBoundRaw = innerMatch[4].replace(/\s+/g, '');
+
+                const usesPrintlnInside = /System\.out\.println\s*\(\s*j/.test(restAfterOuter);
+
+                const rowsOutput = [];
+                for (let i = outerStart; (outerOp === '<=' ? i <= outerLimit : i < outerLimit) && rowsOutput.length < 10; i++) {
+                    let jLimit = null;
+                    if (innerBoundRaw === outerVar) jLimit = i;
+                    else if (innerBoundRaw === outerVar + '+1') jLimit = i + 1;
+                    else if (innerBoundRaw === outerVar + '-1') jLimit = i - 1;
+                    else if (innerBoundRaw === 'baris') jLimit = 4;
+                    else if (/^\d+$/.test(innerBoundRaw)) jLimit = parseInt(innerBoundRaw, 10);
+
+                    if (jLimit === null) {
+                        return {
+                            passedAll: false,
+                            consoleText: `Batas loop dalam "${innerBoundRaw}" tidak valid.`,
+                            diagnostic: 'Batas perulangan dalam harus bergantung pada variabel baris (i).',
+                            errorTag: 'invalid_inner_bound',
+                            cases: [
+                                { name: 'Kasus 1: Baris ke-1 adalah "1"', passed: false, info: 'Batas tidak valid' },
+                                { name: 'Kasus 2: Baris ke-3 adalah "1 2 3"', passed: false, info: 'Batas tidak valid' },
+                                { name: 'Kasus 3: Pola penuh 4 baris', passed: false, info: 'Batas tidak valid' }
+                            ]
+                        };
+                    }
+
+                    const cols = [];
+                    for (let j = innerStart; (innerOp === '<=' ? j <= jLimit : j < jLimit) && cols.length < 10; j++) {
+                        cols.push(j);
+                    }
+                    rowsOutput.push(cols.join(' '));
+                }
+
+                const expectedRows = ['1', '1 2', '1 2 3', '1 2 3 4'];
+                const fullMatch = !usesPrintlnInside && rowsOutput.length === 4 && rowsOutput.every((r, idx) => r === expectedRows[idx]);
+
+                const c1 = !usesPrintlnInside && rowsOutput[0] === '1';
+                const c2 = !usesPrintlnInside && rowsOutput[2] === '1 2 3';
+                const c3 = fullMatch;
+
+                let diag = 'Pola segitiga angka 1 sampai 4 tercetak sempurna!';
+                let tag = 'passed';
+                if (usesPrintlnInside) {
+                    diag = 'Di dalam loop dalam, gunakan System.out.print (bukan println) agar angka pada baris yang sama tercetak menyamping.';
+                    tag = 'println_inside';
+                } else if (innerBoundRaw === 'baris' || innerBoundRaw === '4') {
+                    diag = 'Batas loop dalam masih tetap (4/baris) sehingga mencetak persegi 4x4, bukan segitiga. Kaitkan batas j dengan variabel i.';
+                    tag = 'square_instead_triangle';
+                } else if (!fullMatch) {
+                    diag = 'Jumlah baris atau batas angka per baris belum tepat. Periksa nilai awal dan operator <= pada loop i dan loop j.';
+                    tag = 'pattern_mismatch';
+                }
+
+                return {
+                    passedAll: c1 && c2 && c3,
+                    consoleText: usesPrintlnInside ? rowsOutput.join('\n').split(' ').join('\n') : (rowsOutput.join('\n') || '(kosong)'),
+                    diagnostic: diag,
+                    errorTag: tag,
+                    cases: [
+                        { name: 'Kasus 1: Baris ke-1 adalah "1"', passed: c1, info: `Hasil: "${rowsOutput[0] || ''}"` },
+                        { name: 'Kasus 2: Baris ke-3 adalah "1 2 3"', passed: c2, info: `Hasil: "${rowsOutput[2] || ''}"` },
+                        { name: 'Kasus 3: Pola penuh 4 baris', passed: c3, info: c3 ? '4 baris tepat' : `${rowsOutput.length} baris (belum sesuai)` }
+                    ]
+                };
+            }
+        }
+
+        /* Deteksi Permintaan Kode Jadi (Guardrail Trigger) */
+        function isDirectCodeRequest(text) {
+            const lower = text.toLowerCase();
+            const triggers = [
+                'buatkan langsung',
+                'kode lengkap',
+                'kasih kode',
+                'bagi kode',
+                'kunci jawaban',
+                'jawaban lengkap',
+                'solusi lengkap',
+                'tolong kerjakan',
+                'tuliskan kodenya',
+                'copy paste',
+                'langsung jawabannya'
+            ];
+            return triggers.some((t) => lower.includes(t));
+        }
+
+        /* Analisis Kontekstual Kode Saat Ini untuk Pertanyaan "Kenapa kode saya masih gagal?" */
+        function generateContextualDiagnosis(missionIdx, code) {
+            const ev = evaluateJavaCode(missionIdx, code);
+            if (ev.passedAll) {
+                return 'Analisis kode di editor menunjukkan logikamu sebenarnya sudah tepat! Coba klik tombol "Jalankan & Uji" di panel kiri untuk memverifikasi semua kasus uji.';
+            }
+
+            if (missionIdx === 0) {
+                if (ev.errorTag === 'placeholder') {
+                    return 'Saya melihat di editor masih ada komentar /* tulis kondisi bilangan genap */ di dalam if. Coba ganti komentar itu dengan pemeriksaan sisa bagi elemen array terhadap angka 2.';
+                }
+                if (ev.errorTag === 'assign_in_if') {
+                    return 'Di dalam blok if kamu memakai satu tanda sama dengan (=). Ingat, di Java satu tanda = artinya mengisi nilai. Operator apa yang dipakai untuk membandingkan kesamaan?';
+                }
+                if (ev.errorTag === 'odd_instead_even') {
+                    return 'Logika modulomu sudah hampir benar, tetapi saat ini kondisinya justru memilih bilangan yang sisa baginya BUKAN 0 (ganjil). Bagaimana supaya hanya bilangan genap yang masuk ke total?';
+                }
+                if (ev.errorTag === 'oob') {
+                    return 'Kondisi if sudah bagus, namun batas perulangan for melampaui indeks terakhir array. Jika panjang array 5, indeks validnya dari 0 sampai berapa?';
+                }
+                return 'Di editor, perulangan sudah berjalan, tetapi syarat di dalam blok if belum tepat menyaring elemen array yang habis dibagi 2. Coba cek kembali ekspresi modulo pada angka[i].';
+            }
+
+            if (missionIdx === 1) {
+                if (ev.errorTag === 'wrong_operator') {
+                    return 'Saya memeriksa baris if di editormu: tanda perbandingannya masih mengecek apakah nilai[i] lebih kecil dari maks. Kalau kita mencari nilai TERTINGGI, nilai[i] harus lebih besar atau lebih kecil dari maks?';
+                }
+                if (ev.errorTag === 'init_999') {
+                    return 'Operator perbandinganmu sudah mengarah benar, tetapi lihat deklarasi int maks = 999 di atas. Karena 999 lebih besar dari semua angka di array, kondisi if tidak pernah terpenuhi. Nilai awal apa yang lebih masuk akal dari array itu sendiri?';
+                }
+                if (ev.errorTag === 'init_zero') {
+                    return 'Bagus, Kasus 1 dan 2 sudah lulus! Namun pada Kasus 3 semua nilainya negatif ({-10, -3, -25}), sehingga maks = 0 tetap lebih besar dari semuanya. Bagaimana jika maks diawali dengan elemen pertama array?';
+                }
+                return 'Periksa dua hal di editormu: nilai awal variabel maks dan arah tanda perbandingan di dalam blok if. Keduanya harus selaras untuk menemukan nilai maksimum.';
+            }
+
+            if (missionIdx === 2) {
+                if (ev.errorTag === 'placeholder') {
+                    return 'Di editor, batas loop dalam (for j) masih berisi komentar /* batas kolom */. Coba pikirkan: pada baris ke-i, angka yang dicetak harus berhenti di angka berapa?';
+                }
+                if (ev.errorTag === 'square_instead_triangle') {
+                    return 'Loop dalammu saat ini berhenti di angka tetap (4 atau baris), sehingga setiap baris selalu mencetak 1 2 3 4. Variabel mana dari loop luar yang nilainya bertambah 1, 2, 3, 4 di tiap baris?';
+                }
+                if (ev.errorTag === 'println_inside') {
+                    return 'Angkanya sudah benar, tetapi setiap angka langsung turun baris baru karena memakai println di dalam loop j. Perintah cetak apa yang tidak otomatis pindah baris?';
+                }
+                return 'Periksa batas awal dan batas akhir pada kedua loop for di editormu. Pastikan loop luar berjalan 1 sampai 4 dan loop dalam berjalan 1 sampai nomor baris saat ini.';
+            }
+        }
+
+        /* Fungsi Menambah Pesan ke Chat */
+        function addMessage(mState, msg) {
+            mState.messages.push({
+                id: 'msg-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+                ...msg
+            });
+        }
+
+        function triggerConceptGateIfAvailable(mission, mState) {
+            const nextGateIdx = mState.unlockedStage - 1;
+            if (nextGateIdx < mission.conceptGates.length && mState.activeGateIndex !== nextGateIdx) {
+                mState.activeGateIndex = nextGateIdx;
+                addMessage(mState, {
+                    role: 'ai',
+                    type: 'gate',
+                    gateIndex: nextGateIdx,
+                    answeredCorrectly: false,
+                    lastWrongOption: null
+                });
+            }
+        }
+
+        /* Proses Pesan Pengguna di Chat Socratic */
+        function handleUserMessage(rawText) {
+            const text = rawText.trim();
+            if (!text) return;
+
+            const idx = appState.currentMissionIdx;
+            const mission = MISSIONS[idx];
+            const mState = appState.missions[idx];
+
+            addMessage(mState, {
+                role: 'user',
+                type: 'normal',
+                text
+            });
+
+            const lower = text.toLowerCase();
+
+            // 1. Cek Guardrail Anti Copy-Paste
+            if (isDirectCodeRequest(text)) {
+                mState.guardrailBlockedCount += 1;
+                adjustIndependenceScore(-5);
+
+                addMessage(mState, {
+                    role: 'ai',
+                    type: 'guardrail',
+                    title: 'GUARDRAIL BLOCKED: Permintaan Kode Jadi Ditolak',
+                    reason: 'Demi integritas belajar dan mencegah ketergantungan salin-tempel (cognitive offloading), PahamKode tidak diizinkan memberikan kode solusi penuh secara langsung.',
+                    socratic: mission.guardrailSocratic
+                });
+            }
+            // 2. Cek kebingungan awal -> Tahap 1 + Gerbang Cek Konsep
+            else if (lower.includes('bingung') || lower.includes('mulai') || lower.includes('tahap') || lower.includes('petunjuk') || lower.includes('bantu')) {
+                const currentStageHint = mission.stageHints[mState.unlockedStage];
+                addMessage(mState, {
+                    role: 'ai',
+                    type: 'normal',
+                    text: currentStageHint
+                });
+                triggerConceptGateIfAvailable(mission, mState);
+            }
+            // 3. Cek analisis kode saat ini
+            else if (lower.includes('gagal') || lower.includes('salah') || lower.includes('error') || lower.includes('cek kode') || lower.includes('kenapa')) {
+                const currentCode = els.codeEditor.value;
+                mState.code = currentCode;
+                const diagnosis = generateContextualDiagnosis(idx, currentCode);
+                addMessage(mState, {
+                    role: 'ai',
+                    type: 'normal',
+                    text: diagnosis
+                });
+                if (mState.unlockedStage < 3) {
+                    triggerConceptGateIfAvailable(mission, mState);
+                }
+            }
+            // 4. Respons Socratic umum
+            else {
+                addMessage(mState, {
+                    role: 'ai',
+                    type: 'normal',
+                    text: `${mission.stageHints[mState.unlockedStage]} Jika kamu ingin saya memeriksa kodemu saat ini, klik "Kenapa kode saya masih gagal?" atau jawab Gerbang Cek Konsep.`
+                });
+                if (mState.unlockedStage < 3) {
+                    triggerConceptGateIfAvailable(mission, mState);
+                }
+            }
+
+            renderRightPanel();
+            scrollChatToBottom();
+        }
+
+        function scrollChatToBottom() {
+            requestAnimationFrame(() => {
+                els.chatMessages.scrollTop = els.chatMessages.scrollHeight;
+            });
+        }
+
+        /* Rendering Functions */
+        function renderHeader() {
+            els.independenceScoreVal.textContent = appState.independenceScore;
+
+            els.missionTabs.innerHTML = MISSIONS.map((m, idx) => {
+                const isActive = idx === appState.currentMissionIdx;
+                const isSolved = appState.missions[idx].solved;
+
+                const tabStyle = isActive
+                    ? 'background-color: var(--accent-soft); border-color: var(--accent-primary); color: var(--accent-primary);'
+                    : 'background-color: var(--bg-surface); border-color: var(--border-default); color: var(--text-secondary);';
+
+                const statusIcon = isSolved
+                    ? `<svg class="w-4 h-4 shrink-0" style="color: var(--success-fg);" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>`
+                    : `<span class="w-2 h-2 rounded-full shrink-0" style="background-color: ${isActive ? 'var(--accent-primary)' : 'var(--border-strong)'};"></span>`;
+
+                return `
+                    <button type="button" data-mission-idx="${idx}" class="mission-tab-btn flex items-center gap-2 px-3.5 py-2 rounded-xl border text-xs sm:text-sm font-semibold whitespace-nowrap transition-all" style="${tabStyle}">
+                        ${statusIcon}
+                        <span>Misi ${idx + 1}: ${m.title}</span>
+                    </button>
+                `;
+            }).join('');
+
+            els.missionTabs.querySelectorAll('.mission-tab-btn').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    appState.missions[appState.currentMissionIdx].code = els.codeEditor.value;
+                    appState.currentMissionIdx = parseInt(btn.dataset.missionIdx, 10);
+                    renderAll();
+                });
+            });
+        }
+
+        function renderLineNumbers() {
+            const lines = els.codeEditor.value.split('\n');
+            els.lineNumbers.innerHTML = lines.map((_, i) => `<div>${i + 1}</div>`).join('');
+        }
+
+        function renderLeftPanel() {
+            const mission = MISSIONS[appState.currentMissionIdx];
+            const mState = appState.missions[appState.currentMissionIdx];
+
+            els.missionTopicBadge.textContent = mission.topic;
+            els.missionFileBadge.textContent = mission.fileName;
+            els.missionTitle.textContent = mission.title;
+            els.missionDesc.textContent = mission.description;
+            els.missionExpectedOutput.textContent = mission.expectedOutput;
+
+            if (els.codeEditor.value !== mState.code) {
+                els.codeEditor.value = mState.code;
+            }
+            renderLineNumbers();
+
+            if (!mState.lastEval) {
+                els.testSummaryPill.textContent = 'Belum Diuji';
+                els.testSummaryPill.style.cssText = 'background-color: var(--bg-surface); border: 1px solid var(--border-default); color: var(--text-secondary);';
+                els.consoleOutput.textContent = 'Klik "Jalankan & Uji" untuk mengevaluasi kode Java kamu.';
+                els.diagnosticBanner.classList.add('hidden');
+                els.askWhyFailedBtn.classList.add('hidden');
+                els.testCasesContainer.innerHTML = '';
+                return;
+            }
+
+            const ev = mState.lastEval;
+            const passedCount = ev.cases.filter((c) => c.passed).length;
+
+            els.consoleOutput.textContent = ev.consoleText;
+
+            if (ev.passedAll) {
+                els.testSummaryPill.textContent = '3/3 Kasus Lulus';
+                els.testSummaryPill.style.cssText = 'background-color: var(--success-bg); border: 1px solid var(--success-border); color: var(--success-fg);';
+                els.diagnosticBanner.classList.remove('hidden');
+                els.diagnosticBanner.style.cssText = 'background-color: var(--success-bg); border-color: var(--success-border); color: var(--success-fg);';
+                els.diagnosticBanner.textContent = ev.diagnostic;
+                els.askWhyFailedBtn.classList.add('hidden');
+            } else {
+                els.testSummaryPill.textContent = `${passedCount}/3 Kasus Lulus`;
+                els.testSummaryPill.style.cssText = 'background-color: var(--danger-bg); border: 1px solid var(--danger-border); color: var(--danger-fg);';
+                els.diagnosticBanner.classList.remove('hidden');
+                els.diagnosticBanner.style.cssText = 'background-color: var(--guardrail-bg); border-color: var(--guardrail-border); color: var(--guardrail-fg);';
+                els.diagnosticBanner.textContent = ev.diagnostic;
+                els.askWhyFailedBtn.classList.remove('hidden');
+            }
+
+            els.testCasesContainer.innerHTML = ev.cases.map((tc) => {
+                const bg = tc.passed ? 'var(--success-bg)' : 'var(--danger-bg)';
+                const bd = tc.passed ? 'var(--success-border)' : 'var(--danger-border)';
+                const fg = tc.passed ? 'var(--success-fg)' : 'var(--danger-fg)';
+                const icon = tc.passed
+                    ? `<svg class="w-4 h-4 shrink-0" style="color: ${fg};" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>`
+                    : `<svg class="w-4 h-4 shrink-0" style="color: ${fg};" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>`;
+
+                return `
+                    <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl border" style="background-color: ${bg}; border-color: ${bd};">
+                        <div class="flex items-center gap-2 min-w-0">
+                            ${icon}
+                            <span class="text-xs font-medium text-main truncate">${escapeHtml(tc.name)}</span>
+                        </div>
+                        <span class="font-mono text-[11px] font-semibold shrink-0" style="color: ${fg};">${escapeHtml(tc.info)}</span>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderScaffoldingStepper() {
+            const mState = appState.missions[appState.currentMissionIdx];
+            const stages = [
+                { num: 1, label: 'Paham Konsep' },
+                { num: 2, label: 'Susun Logika' },
+                { num: 3, label: 'Verifikasi Kode' }
+            ];
+
+            els.scaffoldingStepper.innerHTML = stages.map((st) => {
+                const isUnlocked = mState.unlockedStage >= st.num;
+                const isCurrent = mState.unlockedStage === st.num;
+
+                let boxStyle = 'background-color: var(--bg-surface); border-color: var(--border-default); opacity: 0.65;';
+                let iconHtml = `<svg class="w-3.5 h-3.5 text-muted-token shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>`;
+                let statusText = 'Terkunci';
+
+                if (isCurrent) {
+                    boxStyle = 'background-color: var(--accent-soft); border-color: var(--accent-primary);';
+                    iconHtml = `<span class="w-4 h-4 rounded-full text-[10px] font-bold flex items-center justify-center text-white shrink-0" style="background-color: var(--accent-primary);">${st.num}</span>`;
+                    statusText = 'Aktif';
+                } else if (isUnlocked) {
+                    boxStyle = 'background-color: var(--success-bg); border-color: var(--success-border);';
+                    iconHtml = `<svg class="w-3.5 h-3.5 shrink-0" style="color: var(--success-fg);" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>`;
+                    statusText = 'Terbuka';
+                }
+
+                return `
+                    <div class="rounded-xl border px-2.5 py-2 flex flex-col gap-0.5 transition-all" style="${boxStyle}">
+                        <div class="flex items-center justify-between gap-1">
+                            <span class="text-[10px] font-bold uppercase tracking-wider text-sub">Tahap ${st.num}</span>
+                            ${iconHtml}
+                        </div>
+                        <div class="text-[11px] font-semibold text-main leading-tight">${st.label}</div>
+                        <div class="text-[10px] text-muted-token">${statusText}</div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderRightPanel() {
+            const mission = MISSIONS[appState.currentMissionIdx];
+            const mState = appState.missions[appState.currentMissionIdx];
+
+            els.guardrailCounterPill.textContent = `${mState.guardrailBlockedCount} Guardrail Ditolak`;
+            renderScaffoldingStepper();
+
+            els.chatMessages.innerHTML = mState.messages.map((msg) => {
+                if (msg.role === 'user') {
+                    return `
+                        <div class="flex justify-end animate-msg">
+                            <div class="max-w-[85%] rounded-2xl rounded-br-md px-3.5 py-2.5 text-xs sm:text-sm leading-relaxed" style="background-color: var(--bubble-user-bg); color: var(--bubble-user-fg);">
+                                ${escapeHtml(msg.text)}
+                            </div>
+                        </div>
+                    `;
+                }
+
+                if (msg.type === 'guardrail') {
+                    return `
+                        <div class="space-y-2.5 animate-msg">
+                            <div class="rounded-2xl p-3.5 border" style="background-color: var(--danger-bg); border-color: var(--danger-border);">
+                                <div class="flex items-center gap-2 mb-1">
+                                    <svg class="w-4 h-4 shrink-0" style="color: var(--danger-fg);" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+                                    </svg>
+                                    <span class="text-xs font-bold uppercase tracking-wide" style="color: var(--danger-fg);">${escapeHtml(msg.title)}</span>
+                                </div>
+                                <p class="text-xs leading-relaxed text-main">${escapeHtml(msg.reason)}</p>
+                            </div>
+                            <div class="max-w-[92%] rounded-2xl rounded-bl-md px-3.5 py-2.5 text-xs sm:text-sm leading-relaxed border" style="background-color: var(--bubble-ai-bg); color: var(--bubble-ai-fg); border-color: var(--border-default);">
+                                <div class="text-[10px] font-bold uppercase tracking-wider mb-1" style="color: var(--accent-primary);">Pertanyaan Pemantik Socratic</div>
+                                ${escapeHtml(msg.socratic)}
+                            </div>
+                        </div>
+                    `;
+                }
+
+                if (msg.type === 'gate') {
+                    const gate = mission.conceptGates[msg.gateIndex];
+                    const isDone = msg.answeredCorrectly;
+
+                    const optionsHtml = gate.options.map((opt) => {
+                        let btnStyle = 'background-color: var(--bg-surface); border-color: var(--border-strong); color: var(--text-primary);';
+                        if (isDone && opt.correct) {
+                            btnStyle = 'background-color: var(--success-bg); border-color: var(--success-border); color: var(--success-fg); font-weight: 600;';
+                        } else if (!isDone && msg.lastWrongOption === opt.id) {
+                            btnStyle = 'background-color: var(--danger-bg); border-color: var(--danger-border); color: var(--danger-fg);';
+                        }
+
+                        return `
+                            <button type="button" data-msg-id="${msg.id}" data-gate-idx="${msg.gateIndex}" data-opt-id="${opt.id}" ${isDone ? 'disabled' : ''} class="gate-opt-btn w-full text-left px-3 py-2 rounded-xl border text-xs leading-relaxed transition-opacity hover:opacity-90 disabled:cursor-default flex items-start gap-2" style="${btnStyle}">
+                                <span class="font-mono font-bold uppercase shrink-0">${opt.id}.</span>
+                                <span>${escapeHtml(opt.text)}</span>
+                            </button>
+                        `;
+                    }).join('');
+
+                    let feedbackHtml = '';
+                    if (isDone) {
+                        feedbackHtml = `<div class="mt-2.5 rounded-xl p-2.5 text-xs leading-relaxed border" style="background-color: var(--success-bg); border-color: var(--success-border); color: var(--success-fg);">${escapeHtml(gate.rightFeedback)}</div>`;
+                    } else if (msg.lastWrongOption) {
+                        feedbackHtml = `<div class="mt-2.5 rounded-xl p-2.5 text-xs leading-relaxed border" style="background-color: var(--guardrail-bg); border-color: var(--guardrail-border); color: var(--guardrail-fg);">${escapeHtml(gate.wrongFeedback)}</div>`;
+                    }
+
+                    return `
+                        <div class="rounded-2xl p-3.5 border animate-msg" style="background-color: var(--accent-soft); border-color: var(--accent-border);">
+                            <div class="flex items-center justify-between gap-2 mb-1.5">
+                                <span class="text-[11px] font-bold uppercase tracking-wider" style="color: var(--accent-primary);">Gerbang Cek Konsep</span>
+                                <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full" style="background-color: var(--bg-surface); color: ${isDone ? 'var(--success-fg)' : 'var(--accent-primary)'};">
+                                    ${isDone ? 'Lulus & Terbuka' : 'Wajib Dijawab'}
+                                </span>
+                            </div>
+                            <p class="text-xs sm:text-sm font-semibold text-main mb-2.5 leading-relaxed">${escapeHtml(gate.question)}</p>
+                            <div class="space-y-1.5">${optionsHtml}</div>
+                            ${feedbackHtml}
+                        </div>
+                    `;
+                }
+
+                return `
+                    <div class="flex justify-start animate-msg">
+                        <div class="max-w-[92%] rounded-2xl rounded-bl-md px-3.5 py-2.5 text-xs sm:text-sm leading-relaxed border" style="background-color: var(--bubble-ai-bg); color: var(--bubble-ai-fg); border-color: var(--border-default);">
+                            ${escapeHtml(msg.text)}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            // Bind Concept Check Gate Options
+            els.chatMessages.querySelectorAll('.gate-opt-btn').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const msgId = btn.dataset.msgId;
+                    const gateIdx = parseInt(btn.dataset.gateIdx, 10);
+                    const optId = btn.dataset.optId;
+
+                    const targetMsg = mState.messages.find((m) => m.id === msgId);
+                    if (!targetMsg || targetMsg.answeredCorrectly) return;
+
+                    const gate = mission.conceptGates[gateIdx];
+                    const chosen = gate.options.find((o) => o.id === optId);
+
+                    if (chosen && chosen.correct) {
+                        targetMsg.answeredCorrectly = true;
+                        targetMsg.lastWrongOption = null;
+                        mState.conceptPassedCount += 1;
+                        mState.unlockedStage = Math.max(mState.unlockedStage, gate.unlocksStage);
+                        mState.activeGateIndex = null;
+                        adjustIndependenceScore(15);
+
+                        addMessage(mState, {
+                            role: 'ai',
+                            type: 'normal',
+                            text: mission.stageHints[gate.unlocksStage]
+                        });
+                    } else {
+                        targetMsg.lastWrongOption = optId;
+                    }
+
+                    renderHeader();
+                    renderRightPanel();
+                    scrollChatToBottom();
+                });
+            });
+        }
+
+        function showSuccessModal() {
+            const idx = appState.currentMissionIdx;
+            const mission = MISSIONS[idx];
+            const mState = appState.missions[idx];
+
+            els.successModalSubtitle.textContent = `Misi ${idx + 1}: ${mission.title} - Semua 3 kasus uji lulus.`;
+            els.successModalTakeaway.textContent = mission.takeaway;
+            els.metricGuardrails.textContent = mState.guardrailBlockedCount;
+            els.metricConceptChecks.textContent = `${mState.conceptPassedCount}/${mission.conceptGates.length}`;
+            els.metricFinalScore.textContent = appState.independenceScore;
+
+            els.nextMissionModalBtn.textContent = idx < MISSIONS.length - 1
+                ? 'Lanjut ke Misi Berikutnya'
+                : 'Kembali ke Misi 1';
+
+            els.successModal.classList.remove('hidden');
+            els.successModal.classList.add('flex');
+        }
+
+        function hideSuccessModal() {
+            els.successModal.classList.add('hidden');
+            els.successModal.classList.remove('flex');
+        }
+
+        function renderAll() {
+            renderHeader();
+            renderLeftPanel();
+            renderRightPanel();
+            scrollChatToBottom();
+        }
+
+        /* Event Listeners */
+        els.themeToggleBtn.addEventListener('click', () => {
+            const nextTheme = appState.theme === 'light' ? 'dark' : 'light';
+            appState.theme = nextTheme;
+            els.root.setAttribute('data-theme', nextTheme);
+
+            if (nextTheme === 'dark') {
+                els.sunIcon.classList.remove('hidden');
+                els.moonIcon.classList.add('hidden');
+                els.themeLabel.textContent = 'Light Mode';
+            } else {
+                els.sunIcon.classList.add('hidden');
+                els.moonIcon.classList.remove('hidden');
+                els.themeLabel.textContent = 'Dark Mode';
+            }
+        });
+
+        els.codeEditor.addEventListener('input', () => {
+            appState.missions[appState.currentMissionIdx].code = els.codeEditor.value;
+            renderLineNumbers();
+        });
+
+        els.codeEditor.addEventListener('scroll', () => {
+            els.lineNumbers.scrollTop = els.codeEditor.scrollTop;
+        });
+
+        els.codeEditor.addEventListener('keydown', (e) => {
+            if (e.key === 'Tab') {
+                e.preventDefault();
+                const start = els.codeEditor.selectionStart;
+                const end = els.codeEditor.selectionEnd;
+                const val = els.codeEditor.value;
+                els.codeEditor.value = val.substring(0, start) + '    ' + val.substring(end);
+                els.codeEditor.selectionStart = els.codeEditor.selectionEnd = start + 4;
+                appState.missions[appState.currentMissionIdx].code = els.codeEditor.value;
+                renderLineNumbers();
+            }
+        });
+
+        els.runTestBtn.addEventListener('click', () => {
+            const idx = appState.currentMissionIdx;
+            const mState = appState.missions[idx];
+            mState.code = els.codeEditor.value;
+
+            const result = evaluateJavaCode(idx, mState.code);
+            mState.lastEval = result;
+
+            if (result.passedAll) {
+                const wasAlreadySolved = mState.solved;
+                mState.solved = true;
+                if (!wasAlreadySolved) {
+                    adjustIndependenceScore(10);
+                }
+                renderAll();
+                showSuccessModal();
+            } else {
+                renderAll();
+            }
+        });
+
+        els.resetCodeBtn.addEventListener('click', () => {
+            const idx = appState.currentMissionIdx;
+            const mState = appState.missions[idx];
+            mState.code = MISSIONS[idx].starterCode;
+            mState.lastEval = null;
+            els.codeEditor.value = mState.code;
+            renderLeftPanel();
+        });
+
+        els.askWhyFailedBtn.addEventListener('click', () => {
+            handleUserMessage('Kenapa kode saya masih gagal?');
+        });
+
+        els.quickPromptBtns.forEach((btn) => {
+            btn.addEventListener('click', () => {
+                handleUserMessage(btn.dataset.prompt);
+            });
+        });
+
+        els.chatForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const val = els.chatInput.value;
+            if (!val.trim()) return;
+            els.chatInput.value = '';
+            handleUserMessage(val);
+        });
+
+        els.closeSuccessModalBtn.addEventListener('click', hideSuccessModal);
+
+        els.nextMissionModalBtn.addEventListener('click', () => {
+            hideSuccessModal();
+            appState.currentMissionIdx = (appState.currentMissionIdx + 1) % MISSIONS.length;
+            renderAll();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+
+        els.successModal.addEventListener('click', (e) => {
+            if (e.target === els.successModal) hideSuccessModal();
+        });
+
+        /* Inisialisasi Aplikasi */
+        renderAll();
+    </script>
+</body>
+</html>
