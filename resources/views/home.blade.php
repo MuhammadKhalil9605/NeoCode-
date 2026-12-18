@@ -218,7 +218,7 @@
 
     <footer class="border-t border-[#E7E9F2] bg-white">
         <div class="mx-auto flex max-w-[112rem] flex-col items-start justify-between gap-2 px-6 py-7 text-[0.8125rem] text-[#5A6478] sm:flex-row sm:items-center sm:px-10 lg:px-16">
-            <p>NeoCode, prototipe AI tutor pemrograman dengan guardrails</p>
+            <p>NeoCode, AI tutor pemrograman dengan guardrails</p>
             <p>Kelompok Neurobion &middot; Pengajaran Berbantuan Komputer &middot; Universitas YARSI</p>
         </div>
     </footer>

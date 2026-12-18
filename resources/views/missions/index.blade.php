@@ -95,6 +95,13 @@
                         {{ $studentName }}
                     </span>
                 </div>
+
+                <form method="POST" action="{{ route('logout') }}">
+                    @csrf
+                    <button type="submit" class="nav-logout-btn">
+                        Keluar
+                    </button>
+                </form>
             </div>
         </div>
     </header>

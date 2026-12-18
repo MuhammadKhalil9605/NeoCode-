@@ -144,18 +144,26 @@
                 </section>
             </div>
 
-            {{-- Toggle Mode Gelap --}}
-            <label for="dark-mode-toggle" class="ws-theme-card flex cursor-pointer items-center justify-between gap-3 rounded-xl px-4 py-3">
-                <span class="text-[0.875rem] font-semibold text-[var(--ws-ink)]">Mode gelap</span>
-                <input
-                    id="dark-mode-toggle"
-                    type="checkbox"
-                    switch
-                    role="switch"
-                    class="ws-switch"
-                    data-theme-toggle
-                >
-            </label>
+            <div class="space-y-2.5">
+                <label for="dark-mode-toggle" class="ws-theme-card flex cursor-pointer items-center justify-between gap-3 rounded-xl px-4 py-3">
+                    <span class="text-[0.875rem] font-semibold text-[var(--ws-ink)]">Mode gelap</span>
+                    <input
+                        id="dark-mode-toggle"
+                        type="checkbox"
+                        switch
+                        role="switch"
+                        class="ws-switch"
+                        data-theme-toggle
+                    >
+                </label>
+
+                <form method="POST" action="{{ route('logout') }}">
+                    @csrf
+                    <button type="submit" class="ws-logout-btn w-full">
+                        Keluar
+                    </button>
+                </form>
+            </div>
         </aside>
 
         {{-- Kolom Tengah: Deskripsi Misi, Editor Java, Kasus Uji, Konsol --}}

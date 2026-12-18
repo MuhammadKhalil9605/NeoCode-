@@ -6,24 +6,22 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Run the migrations.
-     */
     public function up(): void
     {
-        Schema::table('users', function (Blueprint $table) {
-            $table->string('npm', 32)->nullable()->unique()->after('name');
-        });
+        if (! Schema::hasColumn('users', 'npm')) {
+            Schema::table('users', function (Blueprint $table) {
+                $table->string('npm', 20)->nullable()->unique()->after('name');
+            });
+        }
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
-        Schema::table('users', function (Blueprint $table) {
-            $table->dropUnique(['npm']);
-            $table->dropColumn('npm');
-        });
+        if (Schema::hasColumn('users', 'npm')) {
+            Schema::table('users', function (Blueprint $table) {
+                $table->dropUnique(['npm']);
+                $table->dropColumn('npm');
+            });
+        }
     }
 };

@@ -2,9 +2,16 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\Auth\LoginRequest;
+use App\Http\Requests\Auth\RegisterRequest;
+use App\Models\User;
+use Illuminate\Auth\Events\Registered;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Str;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class AuthController extends Controller
@@ -16,16 +23,13 @@ class AuthController extends Controller
         ]);
     }
 
-    public function login(Request $request): RedirectResponse
+    public function login(LoginRequest $request): RedirectResponse
     {
-        $email = trim((string) $request->input('email', ''));
-        $fallbackName = $email !== ''
-            ? Str::of(Str::before($email, '@'))->replace(['.', '_', '-'], ' ')->title()->toString()
-            : 'Mahasiswa';
+        $request->authenticate();
+        $request->session()->regenerate();
+        $request->session()->put('student_name', $request->user()->name);
 
-        $request->session()->put('student_name', $fallbackName);
-
-        return redirect()->route('missions.index');
+        return redirect()->intended(route('missions.index'));
     }
 
     public function showRegister(): View
@@ -35,18 +39,39 @@ class AuthController extends Controller
         ]);
     }
 
-    public function register(Request $request): RedirectResponse
+    public function register(RegisterRequest $request): RedirectResponse
     {
-        $name = trim((string) $request->input('name', ''));
-        $request->session()->put('student_name', $name !== '' ? $name : 'Mahasiswa');
+        $validated = $request->validated();
 
-        return redirect()->route('missions.index');
+        try {
+            $user = DB::transaction(fn (): User => User::create([
+                'name' => $validated['name'],
+                'npm' => $validated['npm'],
+                'username' => $validated['username'],
+                'password' => $validated['password'],
+            ]));
+        } catch (UniqueConstraintViolationException) {
+            throw ValidationException::withMessages([
+                'username' => 'Username atau NPM tersebut sudah terdaftar.',
+            ]);
+        }
+
+        event(new Registered($user));
+
+        return redirect()
+            ->route('login')
+            ->withInput(['username' => $user->username])
+            ->with('status', 'Pendaftaran berhasil. Silakan masuk menggunakan username dan kata sandi Anda.');
     }
 
     public function logout(Request $request): RedirectResponse
     {
-        $request->session()->forget('student_name');
+        Auth::logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
 
-        return redirect()->route('home');
+        return redirect()
+            ->route('login')
+            ->with('status', 'Anda telah keluar dari akun.');
     }
 }

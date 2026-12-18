@@ -2,10 +2,19 @@
     $isRegister = ($mode ?? 'login') === 'register';
 @endphp
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" class="theme-adaptive">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="light dark">
+    <script>
+        try {
+            const savedScheme = localStorage.getItem('neocode-color-scheme');
+            if (savedScheme === 'light' || savedScheme === 'dark') {
+                document.querySelector('meta[name="color-scheme"]').content = savedScheme;
+            }
+        } catch (e) {}
+    </script>
     <title>{{ $isRegister ? 'Daftar' : 'Masuk' }} | NeoCode</title>
     <meta
         name="description"
@@ -15,13 +24,12 @@
     @fonts
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="min-h-dvh bg-[#F8F9FC] text-[#0F172A]">
+<body class="auth-page min-h-dvh">
     <a href="#form-autentikasi" class="skip-link visually-hidden">
         Langsung ke formulir {{ $isRegister ? 'pendaftaran' : 'masuk' }}
     </a>
 
     <div class="grid min-h-dvh grid-cols-1 lg:grid-cols-2">
-        {{-- Panel Kiri: Brand & Nilai Utama --}}
         <aside class="auth-brand-panel flex flex-col justify-between gap-10 px-7 py-8 text-white sm:px-12 sm:py-12 lg:px-14 lg:py-14 xl:px-16">
             <div>
                 <a
@@ -48,14 +56,14 @@
             <div class="my-auto py-4 lg:py-0">
                 <p class="max-w-[14ch] text-[2.25rem] font-extrabold leading-[1.1] tracking-[-0.03em] text-white sm:text-[2.75rem] xl:text-[3.125rem]">
                     @if ($isRegister)
-                        Daftar untuk memulai misimu.
+                        Daftar untuk memulai misi Anda.
                     @else
-                        Masuk untuk melanjutkan misimu.
+                        Masuk untuk melanjutkan misi Anda.
                     @endif
                 </p>
 
                 <p class="mt-5 max-w-[27rem] text-[1.0625rem] leading-[1.65] text-[#DCDFFA]">
-                    Tutor Socratic siap membimbing kamu memahami Java, satu pertanyaan pada satu waktu.
+                    Tutor Socratic siap membimbing Anda memahami Java, satu pertanyaan pada satu waktu.
                 </p>
 
                 <ul role="list" class="mt-8 space-y-3.5 text-[0.9375rem] font-medium text-[#ECEEFF]">
@@ -75,7 +83,7 @@
                         <svg class="mt-0.5 size-5 shrink-0 text-[#B8C0FF]" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                             <path d="m4.5 10.5 3.5 3.5 7.5-8" />
                         </svg>
-                        <span>Skor Kemandirian untuk memantau progresmu</span>
+                        <span>Skor Kemandirian untuk memantau progres Anda</span>
                     </li>
                 </ul>
             </div>
@@ -85,44 +93,58 @@
             </footer>
         </aside>
 
-        {{-- Panel Kanan: Formulir Masuk & Daftar --}}
-        <main id="form-autentikasi" tabindex="-1" class="flex items-center justify-center bg-[#F8F9FC] px-6 py-12 sm:px-10 lg:px-14 focus:outline-none">
+        <main id="form-autentikasi" tabindex="-1" class="auth-main flex flex-col items-center justify-center px-6 py-10 sm:px-10 lg:px-14 focus:outline-none">
             <div class="w-full max-w-[430px]">
-                {{-- Switcher Masuk / Daftar --}}
-                <nav
-                    aria-label="Pilihan autentikasi"
-                    class="grid grid-cols-2 gap-1 rounded-[0.875rem] border border-[#E3E6F0] bg-[#ECEFF6] p-1"
-                >
+                <div class="mb-6 flex justify-end">
+                    <label for="auth-dark-mode-toggle" class="auth-theme-toggle">
+                        <span>Mode gelap</span>
+                        <input
+                            id="auth-dark-mode-toggle"
+                            type="checkbox"
+                            switch
+                            role="switch"
+                            class="auth-switch"
+                            data-theme-toggle
+                        >
+                    </label>
+                </div>
+
+                <nav aria-label="Pilihan autentikasi" class="auth-switcher">
                     <a
                         href="{{ route('login') }}"
                         @if (! $isRegister) aria-current="page" @endif
-                        class="inline-flex min-h-11 items-center justify-center rounded-[0.625rem] px-4 py-2 text-[0.9375rem] transition {{ ! $isRegister ? 'bg-white font-semibold text-[#4F46E5] shadow-xs' : 'font-medium text-[#334155] hover:text-[#0F172A]' }}"
+                        class="auth-switcher-link"
                     >
                         Masuk
                     </a>
                     <a
                         href="{{ route('register') }}"
                         @if ($isRegister) aria-current="page" @endif
-                        class="inline-flex min-h-11 items-center justify-center rounded-[0.625rem] px-4 py-2 text-[0.9375rem] transition {{ $isRegister ? 'bg-white font-semibold text-[#4F46E5] shadow-xs' : 'font-medium text-[#334155] hover:text-[#0F172A]' }}"
+                        class="auth-switcher-link"
                     >
                         Daftar
                     </a>
                 </nav>
 
+                @if (session('status'))
+                    <div role="status" class="auth-alert-success mt-6">
+                        {{ session('status') }}
+                    </div>
+                @endif
+
                 @if ($isRegister)
-                    {{-- Form Daftar --}}
                     <div class="mt-8">
-                        <h1 id="auth-heading" class="text-[1.875rem] font-extrabold leading-[1.15] tracking-[-0.03em] text-[#0F172A]">
+                        <h1 id="auth-heading" class="auth-heading text-[1.875rem] font-extrabold leading-[1.15] tracking-[-0.03em]">
                             Buat akun baru
                         </h1>
-                        <p class="mt-2 text-[0.9375rem] leading-[1.55] text-[#525C70]">
-                            Daftar untuk mulai mengerjakan misi latihanmu.
+                        <p class="auth-subtitle mt-2 text-[0.9375rem] leading-[1.55]">
+                            Daftar untuk mulai mengerjakan misi latihan Anda.
                         </p>
                     </div>
 
                     @if ($errors->any())
-                        <div role="alert" class="mt-6 rounded-xl border border-[#FECACA] bg-[#FEF2F2] px-4 py-3 text-[0.875rem] text-[#991B1B]">
-                            <p class="font-semibold">Periksa kembali data pendaftaranmu:</p>
+                        <div role="alert" class="auth-alert-danger mt-6">
+                            <p class="font-semibold">Periksa kembali data pendaftaran Anda:</p>
                             <ul class="mt-1 list-disc space-y-0.5 ps-5">
                                 @foreach ($errors->all() as $error)
                                     <li>{{ $error }}</li>
@@ -141,7 +163,16 @@
                         @csrf
 
                         <div class="auth-field">
-                            <label for="register-name" class="auth-label">Nama lengkap</label>
+                            <div class="auth-field-header">
+                                <div class="auth-label-group">
+                                    <label for="register-name" class="auth-label">Nama lengkap</label>
+                                    <x-auth-tooltip
+                                        id="tooltip-register-name"
+                                        label="Informasi nama lengkap"
+                                        text="Gunakan nama lengkap sesuai data akademik (3 hingga 100 karakter). Nama ini akan ditampilkan pada halaman misi."
+                                    />
+                                </div>
+                            </div>
                             <input
                                 type="text"
                                 id="register-name"
@@ -149,6 +180,8 @@
                                 value="{{ old('name') }}"
                                 placeholder="Masukkan nama lengkap"
                                 autocomplete="name"
+                                minlength="3"
+                                maxlength="100"
                                 enterkeyhint="next"
                                 data-error="register-name-error"
                                 @error('name') aria-invalid="true" aria-describedby="register-name-error" @enderror
@@ -159,13 +192,22 @@
                                 @error('name')
                                     {{ $message }}
                                 @else
-                                    Masukkan nama lengkapmu terlebih dahulu.
+                                    Masukkan nama lengkap minimal 3 karakter.
                                 @enderror
                             </p>
                         </div>
 
                         <div class="auth-field">
-                            <label for="register-npm" class="auth-label">NPM</label>
+                            <div class="auth-field-header">
+                                <div class="auth-label-group">
+                                    <label for="register-npm" class="auth-label">NPM</label>
+                                    <x-auth-tooltip
+                                        id="tooltip-register-npm"
+                                        label="Informasi NPM"
+                                        text="Masukkan Nomor Pokok Mahasiswa berupa 8 hingga 20 digit angka tanpa spasi atau tanda baca. Satu NPM hanya berlaku untuk satu akun."
+                                    />
+                                </div>
+                            </div>
                             <input
                                 type="text"
                                 id="register-npm"
@@ -173,6 +215,9 @@
                                 value="{{ old('npm') }}"
                                 placeholder="Contoh: 1402022001"
                                 inputmode="numeric"
+                                pattern="[0-9]{8,20}"
+                                minlength="8"
+                                maxlength="20"
                                 autocomplete="off"
                                 autocorrect="off"
                                 autocapitalize="none"
@@ -187,40 +232,61 @@
                                 @error('npm')
                                     {{ $message }}
                                 @else
-                                    Masukkan Nomor Pokok Mahasiswa (NPM) yang valid.
+                                    Masukkan NPM berupa 8 hingga 20 digit angka tanpa spasi.
                                 @enderror
                             </p>
                         </div>
 
                         <div class="auth-field">
-                            <label for="register-email" class="auth-label">Email</label>
+                            <div class="auth-field-header">
+                                <div class="auth-label-group">
+                                    <label for="register-username" class="auth-label">Username</label>
+                                    <x-auth-tooltip
+                                        id="tooltip-register-username"
+                                        label="Informasi username"
+                                        text="Gunakan 4 hingga 30 karakter berisi huruf, angka, titik, garis bawah, atau tanda hubung, serta diawali dan diakhiri huruf atau angka. Username ini digunakan untuk masuk ke NeoCode."
+                                    />
+                                </div>
+                            </div>
                             <input
-                                type="email"
-                                id="register-email"
-                                name="email"
-                                value="{{ old('email') }}"
-                                placeholder="nama@email.com"
+                                type="text"
+                                id="register-username"
+                                name="username"
+                                value="{{ old('username') }}"
+                                placeholder="username Anda"
                                 autocomplete="username"
+                                autocorrect="off"
+                                autocapitalize="none"
+                                pattern="[A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9])?"
+                                minlength="4"
+                                maxlength="30"
                                 spellcheck="false"
                                 enterkeyhint="next"
-                                data-error="register-email-error"
-                                @error('email') aria-invalid="true" aria-describedby="register-email-error" @enderror
+                                data-error="register-username-error"
+                                @error('username') aria-invalid="true" aria-describedby="register-username-error" @enderror
                                 required
                                 class="auth-input"
                             >
-                            <p id="register-email-error" class="auth-error-msg">
-                                @error('email')
+                            <p id="register-username-error" class="auth-error-msg">
+                                @error('username')
                                     {{ $message }}
                                 @else
-                                    Masukkan alamat email dengan format nama@email.com.
+                                    Masukkan username 4 hingga 30 karakter (huruf, angka, titik, garis bawah, atau tanda hubung).
                                 @enderror
                             </p>
                         </div>
 
                         <div class="auth-field">
-                            <div class="flex items-center justify-between gap-2">
-                                <label for="register-password" class="auth-label">Kata sandi</label>
-                                <span id="register-password-hint" class="text-[0.8125rem] text-[#5A6478]">
+                            <div class="auth-field-header">
+                                <div class="auth-label-group">
+                                    <label for="register-password" class="auth-label">Kata sandi</label>
+                                    <x-auth-tooltip
+                                        id="tooltip-register-password"
+                                        label="Informasi ketentuan kata sandi"
+                                        text="Kata sandi harus terdiri dari 8 hingga 72 karakter serta memuat minimal 1 huruf besar, 1 huruf kecil, 1 angka, dan 1 simbol."
+                                    />
+                                </div>
+                                <span id="register-password-hint" class="auth-hint text-[0.8125rem]">
                                     Minimal 8 karakter
                                 </span>
                             </div>
@@ -230,12 +296,14 @@
                                     type="password"
                                     id="register-password"
                                     name="password"
-                                    placeholder="Minimal 8 karakter"
+                                    placeholder="Buat kata sandi yang kuat"
                                     autocomplete="new-password"
                                     minlength="8"
-                                    enterkeyhint="done"
-                                    aria-describedby="register-password-hint @error('password') register-password-error @enderror"
+                                    maxlength="72"
+                                    enterkeyhint="next"
+                                    aria-describedby="register-password-hint register-password-rules @error('password') register-password-error @enderror"
                                     data-error="register-password-error"
+                                    data-password-rule="strong"
                                     @error('password') aria-invalid="true" @enderror
                                     required
                                     class="auth-input flex-1"
@@ -250,35 +318,95 @@
                                     Tampilkan
                                 </button>
                             </div>
+                            <ul
+                                id="register-password-rules"
+                                role="list"
+                                aria-label="Syarat keamanan kata sandi"
+                                data-password-rules="register-password"
+                                class="auth-password-rules"
+                            >
+                                <li class="auth-rule-item" data-rule="length" data-met="false">Minimal 8 karakter</li>
+                                <li class="auth-rule-item" data-rule="uppercase" data-met="false">1 huruf besar (A-Z)</li>
+                                <li class="auth-rule-item" data-rule="lowercase" data-met="false">1 huruf kecil (a-z)</li>
+                                <li class="auth-rule-item" data-rule="number" data-met="false">1 angka (0-9)</li>
+                                <li class="auth-rule-item" data-rule="symbol" data-met="false">1 simbol (!@# dll.)</li>
+                            </ul>
                             <p id="register-password-error" class="auth-error-msg">
                                 @error('password')
                                     {{ $message }}
                                 @else
-                                    Kata sandi harus terdiri dari minimal 8 karakter.
+                                    Kata sandi minimal 8 karakter serta memuat huruf besar, huruf kecil, angka, dan simbol.
+                                @enderror
+                            </p>
+                        </div>
+
+                        <div class="auth-field">
+                            <div class="auth-field-header">
+                                <div class="auth-label-group">
+                                    <label for="register-password-confirmation" class="auth-label">Konfirmasi kata sandi</label>
+                                    <x-auth-tooltip
+                                        id="tooltip-register-password-confirmation"
+                                        label="Informasi konfirmasi kata sandi"
+                                        text="Masukkan ulang kata sandi yang sama persis untuk memastikan tidak ada kesalahan pengetikan."
+                                    />
+                                </div>
+                            </div>
+
+                            <div class="flex items-stretch gap-2.5">
+                                <input
+                                    type="password"
+                                    id="register-password-confirmation"
+                                    name="password_confirmation"
+                                    placeholder="Ulangi kata sandi"
+                                    autocomplete="new-password"
+                                    minlength="8"
+                                    maxlength="72"
+                                    enterkeyhint="done"
+                                    data-error="register-password-confirmation-error"
+                                    data-password-match="register-password"
+                                    @error('password_confirmation') aria-invalid="true" aria-describedby="register-password-confirmation-error" @enderror
+                                    required
+                                    class="auth-input flex-1"
+                                >
+                                <button
+                                    type="button"
+                                    data-password-toggle="register-password-confirmation"
+                                    aria-controls="register-password-confirmation"
+                                    aria-pressed="false"
+                                    class="auth-toggle-btn"
+                                >
+                                    Tampilkan
+                                </button>
+                            </div>
+                            <p id="register-password-confirmation-error" class="auth-error-msg">
+                                @error('password_confirmation')
+                                    {{ $message }}
+                                @else
+                                    Konfirmasi kata sandi harus sama dengan kata sandi.
                                 @enderror
                             </p>
                         </div>
 
                         <button
                             type="submit"
+                            data-submit-label="Memproses..."
                             class="btn-liquid-primary mt-2 inline-flex min-h-[3.25rem] w-full cursor-pointer items-center justify-center rounded-[0.875rem] px-6 py-3.5 text-[1rem] font-semibold"
                         >
                             Daftar
                         </button>
                     </form>
                 @else
-                    {{-- Form Masuk --}}
                     <div class="mt-8">
-                        <h1 id="auth-heading" class="text-[1.875rem] font-extrabold leading-[1.15] tracking-[-0.03em] text-[#0F172A]">
+                        <h1 id="auth-heading" class="auth-heading text-[1.875rem] font-extrabold leading-[1.15] tracking-[-0.03em]">
                             Selamat datang kembali
                         </h1>
-                        <p class="mt-2 text-[0.9375rem] leading-[1.55] text-[#525C70]">
-                            Masuk untuk melanjutkan misi latihanmu.
+                        <p class="auth-subtitle mt-2 text-[0.9375rem] leading-[1.55]">
+                            Masuk untuk melanjutkan misi latihan Anda.
                         </p>
                     </div>
 
                     @if ($errors->any())
-                        <div role="alert" class="mt-6 rounded-xl border border-[#FECACA] bg-[#FEF2F2] px-4 py-3 text-[0.875rem] text-[#991B1B]">
+                        <div role="alert" class="auth-alert-danger mt-6">
                             {{ $errors->first() }}
                         </div>
                     @endif
@@ -293,47 +421,68 @@
                         @csrf
 
                         <div class="auth-field">
-                            <label for="login-email" class="auth-label">Email</label>
+                            <div class="auth-field-header">
+                                <div class="auth-label-group">
+                                    <label for="login-username" class="auth-label">Username</label>
+                                    <x-auth-tooltip
+                                        id="tooltip-login-username"
+                                        label="Informasi username masuk"
+                                        text="Masukkan username yang telah Anda daftarkan pada akun NeoCode."
+                                    />
+                                </div>
+                            </div>
                             <input
-                                type="email"
-                                id="login-email"
-                                name="email"
-                                value="{{ old('email') }}"
-                                placeholder="nama@email.com"
+                                type="text"
+                                id="login-username"
+                                name="username"
+                                value="{{ old('username') }}"
+                                placeholder="Masukkan username Anda"
                                 autocomplete="username"
+                                autocorrect="off"
+                                autocapitalize="none"
+                                pattern="[A-Za-z0-9._-]{4,30}"
+                                minlength="4"
+                                maxlength="30"
                                 spellcheck="false"
                                 enterkeyhint="next"
-                                data-error="login-email-error"
-                                @error('email') aria-invalid="true" aria-describedby="login-email-error" @enderror
+                                data-error="login-username-error"
+                                @error('username') aria-invalid="true" aria-describedby="login-username-error" @enderror
                                 required
                                 class="auth-input"
                             >
-                            <p id="login-email-error" class="auth-error-msg">
-                                @error('email')
+                            <p id="login-username-error" class="auth-error-msg">
+                                @error('username')
                                     {{ $message }}
                                 @else
-                                    Masukkan alamat email dengan format nama@email.com.
+                                    Masukkan username minimal 4 karakter.
                                 @enderror
                             </p>
                         </div>
 
                         <div class="auth-field">
-                            <div class="flex items-center justify-between gap-2">
-                                <label for="login-password" class="auth-label">Kata sandi</label>
+                            <div class="auth-field-header">
+                                <div class="auth-label-group">
+                                    <label for="login-password" class="auth-label">Kata sandi</label>
+                                    <x-auth-tooltip
+                                        id="tooltip-login-password"
+                                        label="Informasi kata sandi masuk"
+                                        text="Masukkan kata sandi akun Anda. Demi keamanan, akses masuk dibatasi sementara setelah 5 kali percobaan gagal dalam 1 menit."
+                                    />
+                                </div>
                                 <button
                                     type="button"
                                     popovertarget="forgot-password-help"
-                                    class="cursor-pointer text-[0.875rem] font-semibold text-[#4F46E5] hover:text-[#4338CA] hover:underline"
+                                    class="auth-link cursor-pointer text-[0.875rem] font-semibold"
                                 >
                                     Lupa kata sandi?
                                 </button>
                                 <div
                                     id="forgot-password-help"
                                     popover="auto"
-                                    class="forgot-popover max-w-xs rounded-xl border border-[#DCE0F0] bg-white p-4 text-[0.875rem] leading-[1.55] text-[#334155] shadow-xl"
+                                    class="forgot-popover"
                                 >
-                                    <p class="font-semibold text-[#0F172A]">Butuh reset kata sandi?</p>
-                                    <p class="mt-1">Hubungi dosen pengampu atau administrator NeoCode untuk mengatur ulang akses akunmu.</p>
+                                    <p class="auth-heading font-semibold">Perlu mengatur ulang kata sandi?</p>
+                                    <p class="mt-1">Hubungi dosen pengampu atau administrator NeoCode untuk mengatur ulang akses akun Anda.</p>
                                 </div>
                             </div>
 
@@ -345,6 +494,7 @@
                                     placeholder="Minimal 8 karakter"
                                     autocomplete="current-password"
                                     minlength="8"
+                                    maxlength="72"
                                     enterkeyhint="done"
                                     data-error="login-password-error"
                                     @error('password') aria-invalid="true" aria-describedby="login-password-error" @enderror
@@ -365,13 +515,33 @@
                                 @error('password')
                                     {{ $message }}
                                 @else
-                                    Kata sandi harus terdiri dari minimal 8 karakter.
+                                    Kata sandi minimal terdiri dari 8 karakter.
                                 @enderror
                             </p>
                         </div>
 
+                        <div class="auth-checkbox-row">
+                            <label for="login-remember" class="auth-checkbox-label">
+                                <input
+                                    type="checkbox"
+                                    id="login-remember"
+                                    name="remember"
+                                    value="1"
+                                    @checked(old('remember'))
+                                    class="auth-checkbox"
+                                >
+                                <span>Ingat saya</span>
+                            </label>
+                            <x-auth-tooltip
+                                id="tooltip-login-remember"
+                                label="Informasi ingat saya"
+                                text="Menjaga sesi masuk tetap aktif pada peramban ini. Hindari mengaktifkan opsi ini pada perangkat bersama."
+                            />
+                        </div>
+
                         <button
                             type="submit"
+                            data-submit-label="Memproses..."
                             class="btn-liquid-primary mt-2 inline-flex min-h-[3.25rem] w-full cursor-pointer items-center justify-center rounded-[0.875rem] px-6 py-3.5 text-[1rem] font-semibold"
                         >
                             Masuk
@@ -382,7 +552,7 @@
                 <div class="mt-6 text-center">
                     <a
                         href="{{ route('home') }}"
-                        class="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-[0.9375rem] font-semibold text-[#4F46E5] hover:text-[#4338CA] hover:underline"
+                        class="auth-link inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-[0.9375rem] font-semibold"
                     >
                         <span aria-hidden="true">&larr;</span>
                         <span>Kembali ke beranda</span>
